@@ -1,0 +1,8 @@
+.venv/
+build/
+dist/
+release/
+installer-test/
+__pycache__/
+*.py[cod]
+*.log
