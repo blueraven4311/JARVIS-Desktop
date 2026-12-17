@@ -1,22 +1,21 @@
+![JARVIS — AI desktop assistant for Windows](docs/images/github-social-preview.png)
+
 <div align="center">
-  <img src="jarvis/assets/icon.png" width="112" alt="JARVIS logo">
 
-  # JARVIS for Windows
-
-  **A transparent, voice-enabled AI study and desktop productivity assistant.**
+  **A transparent, voice-enabled AI study and desktop productivity assistant for Windows.**
 
   See your screen with local OCR, reason with a configurable AI model, research real web sources, create documents, and control Windows through an interactive sci-fi HUD.
 
   [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=for-the-badge)](https://github.com/blueraven4311/JARVIS-Desktop)
-  [![Release](https://img.shields.io/badge/release-v1.0.0-18DEF2?style=for-the-badge)](https://github.com/blueraven4311/JARVIS-Desktop/releases/tag/v1.0.0)
+  [![Latest release](https://img.shields.io/github/v/release/blueraven4311/JARVIS-Desktop?display_name=tag&style=for-the-badge&color=18DEF2)](https://github.com/blueraven4311/JARVIS-Desktop/releases/latest)
   [![Python](https://img.shields.io/badge/python-3.12-3776AB?style=for-the-badge)](https://www.python.org/)
   [![AI](https://img.shields.io/badge/AI-Ollama%20%2F%20OpenAI--compatible-7952B3?style=for-the-badge)](SETUP.md#3-configure-the-ai)
 
   ### [Download JARVIS for Windows](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.0.0/JARVIS-Setup.exe)
 
-  **146 MB installer · No Python required for the installed app · Complete source included**
+  **146 MB installer · No Python required · Complete source included**
 
-  [Quick start](#quick-start) · [Features](#what-jarvis-can-do) · [AI configuration](#configure-your-ai) · [Full setup guide](SETUP.md) · [Testing](SETUP.md#9-real-test-procedure)
+  [Quick start](#quick-start) · [Features](#what-jarvis-can-do) · [Installation video](#watch-the-installation-video) · [AI configuration](#configure-your-ai) · [Setup guide](SETUP.md) · [Developer guide](#developer-guide)
 </div>
 
 ---
@@ -208,7 +207,9 @@ Open **DIAGNOSTICS → Run live checks** to test the actual installation:
 
 Separate safe tests move the pointer 60 pixels and return it, or type test text into a dedicated diagnostics field. The complete step-by-step acceptance procedure is in [SETUP.md](SETUP.md#9-real-test-procedure).
 
-## Run from source
+## Developer guide
+
+### Run from source
 
 Requires 64-bit Windows and Python 3.12:
 
@@ -232,7 +233,7 @@ Start in hidden notification-area mode:
 .venv\Scripts\python main.py --startup
 ```
 
-## Build the Windows app
+### Build the Windows app
 
 Create the PyInstaller build:
 
@@ -242,7 +243,7 @@ Create the PyInstaller build:
 
 Compile `installer.iss` with **Inno Setup 6** to produce `release\JARVIS-Setup.exe`. Build outputs, release binaries, logs, caches, and the virtual environment are excluded from source control.
 
-## Project structure
+### Project structure
 
 ```text
 JARVIS-Desktop/
