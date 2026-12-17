@@ -1,47 +1,291 @@
-# JARVIS for Windows
+<div align="center">
+  <img src="jarvis/assets/icon.png" width="112" alt="JARVIS logo">
 
-A native Windows AI study and productivity assistant with a distributed transparent HUD, local screen OCR, live internet research, voice commands, document creation, and user-controlled mouse/keyboard automation.
+  # JARVIS for Windows
 
-## Features
+  **A transparent, voice-enabled AI study and desktop productivity assistant.**
 
-- Separate transparent, movable, resizable HUD panels
-- Custom accent colours, opacity, size, animations, and global shortcuts
-- Local OCR through Tesseract
-- Local AI through Ollama or an OpenAI-compatible provider
-- Live web research with real source links
-- Word/PDF document and poster generation
-- Browser-assisted Google Docs creation with your own sign-in
-- Voice output and optional microphone commands
-- Emergency Stop and visible screen/input activity indicators
-- Hidden system-tray launch when signing in to Windows
+  See your screen with local OCR, reason with a configurable AI model, research real web sources, create documents, and control Windows through an interactive sci-fi HUD.
 
-## Install
+  [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=for-the-badge)](https://github.com/blueraven4311/JARVIS-Desktop)
+  [![Release](https://img.shields.io/badge/release-v1.0.0-18DEF2?style=for-the-badge)](https://github.com/blueraven4311/JARVIS-Desktop/releases/tag/v1.0.0)
+  [![Python](https://img.shields.io/badge/python-3.12-3776AB?style=for-the-badge)](https://www.python.org/)
+  [![AI](https://img.shields.io/badge/AI-Ollama%20%2F%20OpenAI--compatible-7952B3?style=for-the-badge)](SETUP.md#3-configure-the-ai)
 
-Download `JARVIS-Setup.exe` from the latest release and follow [SETUP.md](SETUP.md). The installer includes the source and a prerequisite-installation script.
+  ### [Download JARVIS for Windows](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.0.0/JARVIS-Setup.exe)
 
-Default shortcuts:
+  **146 MB installer · No Python required for the installed app · Complete source included**
 
-- **Ctrl+End** — show or hide the HUD
-- **Ctrl+Shift+End** — Emergency Stop
+  [Quick start](#quick-start) · [Features](#what-jarvis-can-do) · [AI configuration](#configure-your-ai) · [Full setup guide](SETUP.md) · [Testing](SETUP.md#9-real-test-procedure)
+</div>
 
-Both shortcuts can be changed in Settings.
+---
+
+![JARVIS distributed transparent HUD with system status, neural visualizer, study information, modules, and command interface](docs/images/jarvis-hud.png)
+
+<p align="center"><sub>The actual JARVIS interface rendered with sample study content. Every HUD panel is independently movable and resizable.</sub></p>
+
+## Watch the installation video
+
+[![Watch the one-minute JARVIS installation guide](docs/images/install-video-thumbnail.png)](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.0.0/Install-JARVIS.mp4)
+
+**[Watch or download the 65-second installation guide](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.0.0/Install-JARVIS.mp4)** — covers downloading, running the installer, installing OCR and Ollama, connecting the AI, first launch, diagnostics, and hotkeys.
+
+## What is JARVIS?
+
+JARVIS is a **native Windows desktop application**, not a website or a static dashboard. It places separate transparent panels over your existing apps and connects them to a real local backend.
+
+Ask it to explain a concept, scan readable text, research a topic, produce a Word document or PDF poster, open a website, create a Google Doc through a visible browser, or perform an explicit mouse/keyboard action. The interface stays out of the way when hidden and can be recalled from anywhere with a global shortcut.
+
+## What JARVIS can do
+
+### Interactive transparent HUD
+
+- Distributed glass-style panels instead of one large obstructing window.
+- Animated neural visualizer, waveform, scanning lines, and startup/shutdown transitions.
+- Independent panel positioning and resizing.
+- Adjustable accent colour, HUD scale, and opacity.
+- Background click-through mode for working with apps underneath.
+- Hidden notification-area mode with global shortcuts still active.
+- Automatic hidden launch when you sign in to Windows.
+
+### Screen vision and OCR
+
+- Capture the current Windows desktop on demand.
+- Extract positioned text locally using **Tesseract OCR**.
+- Identify the active window and readable question/answer structures.
+- Recognize visible buttons and text targets for explicit click commands.
+- Optional continuous scanning with a configurable interval.
+- Visible activity indicator whenever screen capture is active.
+
+### Configurable AI reasoning
+
+- Run locally and privately with **Ollama**.
+- Use an **OpenAI-compatible API** when preferred.
+- Choose the exact model and base URL in Settings.
+- Maintain conversation context and remember the current session.
+- Ask follow-up questions without repeating the whole request.
+- Cancel an in-progress response immediately.
+
+### Real internet research
+
+- Perform live web searches rather than displaying simulated results.
+- Open and read public webpages.
+- Compare information from multiple sources.
+- Show the actual URLs accessed in the Working Process panel.
+- Report page and network errors instead of inventing research.
+
+### Documents, posters, and Google Docs
+
+- Generate genuine editable **Word `.docx`** documents.
+- Generate real **PDF** posters and documents.
+- Save output under `Documents\JARVIS` and open it automatically.
+- Launch a dedicated visible Chrome/Edge profile for Google Docs.
+- Use your own Google sign-in; JARVIS never needs your Google password.
+
+### Voice and Windows control
+
+- Speak responses using installed Windows voices.
+- Optional microphone commands, disabled by default.
+- Interrupt speech by sending another command or stopping the assistant.
+- Move and click the mouse, scroll, type text, and press shortcuts.
+- Return to the last app for an explicit typing command.
+- Scan immediately before a text-targeted click to check its location.
+- Emergency Stop cancels automated input and the active AI response.
+
+## One command bar, real tools
+
+| You type or say | What JARVIS does |
+| --- | --- |
+| `Scan my screen` | Captures the desktop and performs local OCR. |
+| `What website am I on?` | Reports the detected active window or browser address. |
+| `Explain photosynthesis with an example` | Uses the configured AI and keeps the conversation context. |
+| `Research renewable energy` | Searches the live web, reads pages, and displays real source links. |
+| `Make a poster about the water cycle` | Creates and opens actual Word/PDF output. |
+| `Create a document about Tudor London` | Produces an editable document in your JARVIS output folder. |
+| `Create a Google Doc about my science notes` | Opens the dedicated browser workflow for your signed-in Google account. |
+| `Open bbc.co.uk` | Opens the requested website. |
+| `Click Save` | Performs a fresh OCR scan and clicks only a matching, unambiguous text target. |
+| `Type Meeting notes in box` | Returns to the previous app and types at its current caret. |
+| `Press ctrl+s` | Sends the requested Windows keyboard shortcut. |
+| `Pause` / `Stop everything` | Pauses activity or immediately cancels the current operation. |
+
+## Make it yours
+
+![JARVIS settings for AI provider, model, OCR, scan interval, opacity, size, accent colour, and global hotkeys](docs/images/jarvis-settings.png)
+
+Open **SETTINGS** in the Interactive Modules panel to configure:
+
+- AI provider, base URL, model, and API key.
+- Tesseract OCR location and continuous-scan interval.
+- HUD opacity and overall size.
+- Any accent colour, with changes applied live to all panels.
+- Show/hide and Emergency Stop global shortcuts.
+- Voice output, optional microphone listening, animations, and overlay effects.
+- Optional troubleshooting captures and automation approval.
+
+### Global shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| **Ctrl+End** | Show or hide every HUD panel from any application. |
+| **Ctrl+Shift+End** | Emergency Stop from any application. |
+
+Both shortcuts are rebindable. JARVIS starts hidden in the notification area when Windows signs in, so the shortcuts remain available without covering your desktop.
+
+## Quick start
+
+### 1. Download and install
+
+Download **[JARVIS-Setup.exe](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.0.0/JARVIS-Setup.exe)** from release **v1.0.0**, run it, and follow the installer pages. The installed application does not require Python.
+
+### 2. Install OCR and local AI
+
+The installer includes `Install-Prerequisites.ps1`. Open PowerShell in the installation folder and run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ".\Install-Prerequisites.ps1"
+```
+
+The script installs missing prerequisites with `winget` and downloads **Qwen3 14B** for Ollama. That model is approximately **9 GB**, so the initial download can take a while. A smaller model such as `llama3.2:3b` is faster but less capable.
+
+### 3. Configure your AI
+
+For local AI, open **SETTINGS** and use:
+
+| Setting | Value |
+| --- | --- |
+| AI provider | `ollama` |
+| AI base URL | `http://localhost:11434` |
+| AI model | `qwen3:14b` |
+| API key | Leave empty |
+
+Click **Test AI connection**, then **Save**. Start Ollama first if it is not already running.
+
+For an API provider, choose `openai-compatible` and enter its `/v1` base URL, exact model ID, and API key. Keys are stored using **Windows Credential Manager**, not written into the JARVIS settings file.
+
+See the [beginner setup guide](SETUP.md) for detailed instructions and troubleshooting.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Text or voice command] --> B[JARVIS local assistant service]
+    B --> C[Ollama or OpenAI-compatible AI]
+    B --> D[Local Tesseract OCR]
+    B --> E[Live web research]
+    B --> F[Word and PDF generation]
+    B --> G[Visible browser workflow]
+    B --> H[User-controlled Windows input]
+    D --> C
+    E --> C
+    C --> I[HUD reasoning and sources]
+    F --> J[Documents\JARVIS]
+```
+
+The interface and backend run locally. Ollama keeps AI processing on your computer. An external AI provider receives the prompts and any screen/research context included in the request.
+
+## Privacy and control
+
+- Microphone listening is **off by default**.
+- Screen captures are **not saved by default**.
+- Capture and automated-input activity have visible indicators.
+- No passwords or API keys belong in the command bar.
+- API credentials use Windows Credential Manager.
+- Google sign-in happens directly in the visible browser.
+- Settings, recent history, and layout hints are stored under `%APPDATA%\JARVIS`.
+- You control schoolwork submissions; JARVIS focuses on explanations, checking, research, and ordinary productivity actions.
+
+## Built-in diagnostics
+
+Open **DIAGNOSTICS → Run live checks** to test the actual installation:
+
+- Tesseract OCR and current-screen capture.
+- Website, question, and answer-field recognition on the visible page.
+- Live search and webpage reading.
+- Configured AI connectivity.
+- Creation and validation of a real Word/PDF document.
+
+Separate safe tests move the pointer 60 pixels and return it, or type test text into a dedicated diagnostics field. The complete step-by-step acceptance procedure is in [SETUP.md](SETUP.md#9-real-test-procedure).
 
 ## Run from source
 
 Requires 64-bit Windows and Python 3.12:
 
 ```powershell
+git clone https://github.com/blueraven4311/JARVIS-Desktop.git
+cd JARVIS-Desktop
 py -3.12 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python main.py
 ```
 
-Install Tesseract OCR and Ollama using `Install-Prerequisites.ps1`, then configure the provider in Settings.
+Run only the local FastAPI backend:
+
+```powershell
+.venv\Scripts\python main.py --api --port 8765
+```
+
+Start in hidden notification-area mode:
+
+```powershell
+.venv\Scripts\python main.py --startup
+```
 
 ## Build the Windows app
+
+Create the PyInstaller build:
 
 ```powershell
 .venv\Scripts\python -m PyInstaller --noconfirm JARVIS.spec
 ```
 
-Compile `installer.iss` with Inno Setup 6 to create `release\JARVIS-Setup.exe`. Build outputs and the virtual environment are excluded from source control.
+Compile `installer.iss` with **Inno Setup 6** to produce `release\JARVIS-Setup.exe`. Build outputs, release binaries, logs, caches, and the virtual environment are excluded from source control.
+
+## Project structure
+
+```text
+JARVIS-Desktop/
+├── main.py                       # Desktop entry point and notification-area app
+├── requirements.txt             # Python dependencies
+├── JARVIS.spec                  # PyInstaller build definition
+├── installer.iss                # Inno Setup installer definition
+├── Install-Prerequisites.ps1     # OCR and local-AI setup
+├── SETUP.md                     # Beginner setup and real test procedure
+├── docs/images/                 # README interface images
+└── jarvis/
+    ├── ui.py                    # Distributed HUD and command workflow
+    ├── hud_widgets.py           # Transparent panels and desktop overlay
+    ├── visualizer.py            # Animated neural visualizer
+    ├── service.py               # Assistant command orchestration
+    ├── brain.py                 # Configurable AI provider integration
+    ├── screen.py                # Capture, OCR, and page recognition
+    ├── research.py              # Live search and webpage retrieval
+    ├── automation.py            # Windows mouse and keyboard control
+    ├── browser.py               # Visible browser automation
+    ├── documents.py             # Word and PDF creation
+    ├── voice.py                 # Speech output and voice commands
+    ├── hotkeys.py               # Native global Windows shortcuts
+    ├── memory.py                # Persistent conversation/session state
+    ├── settings_dialog.py       # AI and HUD customization
+    └── diagnostics_dialog.py    # Live compatibility and input tests
+```
+
+## Documentation and support
+
+- **[Complete beginner setup guide](SETUP.md)**
+- **[AI provider configuration](SETUP.md#3-configure-the-ai)**
+- **[Voice commands](SETUP.md#6-voice)**
+- **[Privacy and stored data](SETUP.md#8-data-and-privacy)**
+- **[Real feature-test procedure](SETUP.md#9-real-test-procedure)**
+- **[Troubleshooting](SETUP.md#10-troubleshooting)**
+
+If something does not work on a particular website or device, include the diagnostics result and the exact behavior you saw when opening an issue. Do not attach passwords, API keys, private documents, or personal screen captures.
+
+---
+
+<div align="center">
+  <strong>JARVIS 1.0.0 for Windows</strong><br>
+  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/tag/v1.0.0">View the release</a> ·
+  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.0.0/JARVIS-Setup.exe">Download the installer</a>
+</div>

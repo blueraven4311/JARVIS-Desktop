@@ -2,6 +2,8 @@
 
 JARVIS is a Windows desktop study and productivity assistant with a distributed transparent HUD, real OCR, live web research, local or API-based AI, voice output, document creation, and user-controlled Windows input.
 
+**New to JARVIS? [Watch the 65-second video installation guide](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.0.0/Install-JARVIS.mp4), then follow the detailed steps below.**
+
 ## 1. Install JARVIS
 
 1. Run **`JARVIS-Setup.exe`**.
