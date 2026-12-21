@@ -8,6 +8,7 @@ pyautogui
 pygetwindow
 pywinauto
 pyttsx3
+edge-tts
 SpeechRecognition
 PyAudio
 requests

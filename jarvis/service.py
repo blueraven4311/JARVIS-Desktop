@@ -60,17 +60,24 @@ class AssistantService:
             with self._lock:
                 self.activity = "Online"
 
-    def ask(self, message: str, use_screen: bool = True, after_capture=None) -> str:
+    def ask(self, message: str, use_screen: bool | None = None, after_capture=None, tutor_mode: str = "") -> str:
+        if use_screen is None:
+            use_screen = self._needs_screen(message)
         with self._lock:
             self.activity = "Thinking"
         try:
-            screen = self.last_scan
+            screen = self.last_scan if use_screen else None
             if use_screen and screen is None:
                 try:
                     screen = self.scan(after_capture=after_capture)
                 except (RuntimeError, OSError):
                     screen = None
-            return self.brain.respond(message, screen=screen, sources=self.last_sources)
+            return self.brain.respond(
+                message,
+                screen=screen,
+                sources=self.last_sources,
+                tutor_mode=tutor_mode,
+            )
         finally:
             with self._lock:
                 self.activity = "Online"
@@ -167,10 +174,26 @@ class AssistantService:
             result = self.automation.execute([{"type": "scroll", "amount": amount}])
             return {"answer": "\n".join(result), "kind": "action"}
         if any(phrase in lowered for phrase in ("explain", "working", "check my answer", "find the answer", "what is this question")):
-            if self.last_scan is None:
+            if self.last_scan is None and self._needs_screen(text):
                 self.scan(after_capture=after_capture)
             return {"answer": self.ask(text, after_capture=after_capture), "kind": "ai"}
         return {"answer": self.ask(text, after_capture=after_capture), "kind": "ai"}
+
+    def tutor(self, message: str, mode: str) -> dict[str, Any]:
+        return {
+            "answer": self.ask(message, use_screen=False, tutor_mode=mode),
+            "kind": "tutor",
+        }
+
+    @staticmethod
+    def _needs_screen(message: str) -> bool:
+        lowered = message.casefold()
+        patterns = (
+            r"\bscreen\b", r"\bthis (?:question|page|website|diagram|image|problem)\b",
+            r"\bwhat(?:'s| is) on\b", r"\bvisible\b", r"\bmy display\b",
+            r"\bcheck my answer\b", r"\bwhat website\b", r"\bthis graph\b",
+        )
+        return any(re.search(pattern, lowered) for pattern in patterns)
 
     def _research_answer(self, query: str) -> dict[str, Any]:
         sources = self.research(query)

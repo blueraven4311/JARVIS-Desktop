@@ -40,7 +40,10 @@ QDialog { background: #071823; color: #c9eff5; font-family: 'Segoe UI'; }
 QLineEdit, QTextBrowser, QComboBox, QDoubleSpinBox, QKeySequenceEdit { background: #06131e; border: 1px solid #17667a; padding: 5px; color: #d8f7ff; }
 QPushButton { background: #0a384a; border: 1px solid #16849b; border-radius: 5px; padding: 7px; color: #d5f8ff; }
 QPushButton:hover { background: #0d647b; }
-QLabel { color: #c9eff5; }
+QLabel, QCheckBox { color: #c9eff5; }
+QCheckBox::indicator { width: 15px; height: 15px; }
+QComboBox QAbstractItemView { background: #06131e; color: #d8f7ff; selection-background-color: #0d647b; }
+QScrollArea { border: none; }
 QSlider::groove:horizontal { height: 4px; background: #173b47; }
 QSlider::handle:horizontal { width: 14px; margin: -5px 0; border-radius: 7px; background: #28d9f2; }
 """
@@ -67,6 +70,10 @@ class JarvisWindow(QMainWindow):
     hotkey_toggle = Signal()
     hotkey_stop = Signal()
     capture_done = Signal()
+    interaction_started = Signal(str, str)
+    interaction_finished = Signal(str, object)
+    interaction_error = Signal(str, str)
+    scan_updated = Signal(object)
 
     def __init__(self) -> None:
         super().__init__()
@@ -90,6 +97,9 @@ class JarvisWindow(QMainWindow):
         self.overlay.setWindowOpacity(0.9)
         set_windows_click_through(self.overlay, True)
         self._apply_saved_layout()
+        QApplication.primaryScreen().availableGeometryChanged.connect(
+            lambda geometry: self._apply_saved_layout()
+        )
 
         self.voice = Voice(self.voice_command.emit, self.voice_status.emit)
         self.voice_command.connect(self.submit_command)
@@ -300,8 +310,8 @@ class JarvisWindow(QMainWindow):
             x, y, width, height = [int(value) for value in values]
             width = max(230, min(width, screen.width() - 30))
             height = max(130, min(height, screen.height() - 30))
-            x = max(screen.left(), min(x, screen.right() - 100))
-            y = max(screen.top(), min(y, screen.bottom() - 80))
+            x = max(screen.left(), min(x, screen.right() - width + 1))
+            y = max(screen.top(), min(y, screen.bottom() - height + 1))
             panel.setGeometry(x, y, width, height)
             panel.setWindowOpacity(config.settings.opacity)
         self._restoring_layout = False
@@ -445,14 +455,21 @@ class JarvisWindow(QMainWindow):
     def toggle_hud(self) -> None:
         self.set_hud_visible(not self.hud_visible, animate=not self.hud_visible)
 
-    def run_task(self, label: str, function: Callable[[], object], callback: Callable[[object], None]) -> Worker:
+    def run_task(
+        self,
+        label: str,
+        function: Callable[[], object],
+        callback: Callable[[object], None],
+        channel: str = "assistant",
+    ) -> Worker:
         self.mode_label.setText(label.upper())
         self.visualizer.set_mode("THINKING" if "scan" not in label.lower() else "SCANNING")
         self.status_labels["processing"].setText("WORKING")
         worker = Worker(function)
+        worker.channel = channel
         self.workers.add(worker)
         worker.result_ready.connect(callback)
-        worker.error_ready.connect(self._task_error)
+        worker.error_ready.connect(lambda message: self._worker_error(channel, message))
         worker.finished.connect(lambda: self._worker_finished(worker))
         worker.start()
         return worker
@@ -464,6 +481,10 @@ class JarvisWindow(QMainWindow):
         if self.active and not self.service.paused:
             self.visualizer.set_mode("ONLINE")
             self.mode_label.setText("READY FOR YOUR COMMAND")
+
+    def _worker_error(self, channel: str, message: str) -> None:
+        self._task_error(message)
+        self.interaction_error.emit(channel, message)
 
     def _task_error(self, message: str) -> None:
         self.capture_indicator.hide()
@@ -503,6 +524,7 @@ class JarvisWindow(QMainWindow):
             self._append("JARVIS", result.brief())
 
     def _update_scan(self, scan: ScreenAnalysis) -> None:
+        self.scan_updated.emit(scan)
         self.website.setText(scan.url or scan.website or scan.window_title or "Unknown")
         self.question.setText(scan.question or "No clear question detected")
         self.options.setText(" | ".join(scan.options) if scan.options else "No standard options detected")
@@ -529,6 +551,7 @@ class JarvisWindow(QMainWindow):
             return
         self.input.clear()
         self.voice.stop_speaking()
+        self.interaction_started.emit("assistant", command)
         self._append("YOU", command)
         input_action = re.match(r"^(?:type|press|hotkey|scroll)\b", lowered)
         if input_action:
@@ -538,8 +561,7 @@ class JarvisWindow(QMainWindow):
                 return
         hide_for_screen = any(term in lowered for term in ("scan", "what website", "click "))
         hide_for_screen = hide_for_screen or (
-            self.service.last_scan is None
-            and not re.match(r"^(search|research|make|create|open|go to|type|press|hotkey|scroll|pause|stop|resume)", lowered)
+            self.service.last_scan is None and self.service._needs_screen(command)
         )
         if hide_for_screen:
             self.capture_indicator.show()
@@ -556,7 +578,32 @@ class JarvisWindow(QMainWindow):
 
         self.run_task("Processing command", execute, self._command_finished)
 
+    def submit_tutor(self, message: str, mode: str) -> None:
+        message = message.strip()
+        if not message:
+            return
+        if not self.active or self.service.paused:
+            self.interaction_error.emit("tutor", "Reactivate or resume JARVIS before starting a tutor session.")
+            return
+        if any(worker.isRunning() for worker in self.workers):
+            self.interaction_error.emit("tutor", "Another task is still running. Wait for it to finish or use Emergency Stop.")
+            return
+        self.voice.stop_speaking()
+        self.interaction_started.emit("tutor", message)
+        self.run_task(
+            "Tutoring",
+            lambda: self.service.tutor(message, mode),
+            self._tutor_finished,
+            channel="tutor",
+        )
+
+    def _tutor_finished(self, result: object) -> None:
+        answer = result.get("answer", "No response.")
+        self.interaction_finished.emit("tutor", result)
+        self.voice.speak(re.sub(r"https?://\S+", "link provided", answer)[:1200])
+
     def _command_finished(self, result: object) -> None:
+        self.interaction_finished.emit("assistant", result)
         self.capture_indicator.hide()
         self._restore_after_capture()
         answer = result.get("answer", "No response.")
@@ -675,7 +722,7 @@ class JarvisWindow(QMainWindow):
         old_scale = config.settings.hud_scale
         old_hotkeys = config.settings.hotkey_toggle, config.settings.hotkey_stop
         self.hotkeys.stop()
-        dialog = SettingsDialog(config, self.service.brain, self)
+        dialog = SettingsDialog(config, self.service.brain, self, voice=self.voice)
         dialog.setStyleSheet(DIALOG_STYLE)
         dialog.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
         try:

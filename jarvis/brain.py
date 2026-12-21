@@ -12,12 +12,7 @@ import requests
 from .config import config
 from .memory import Memory
 from .models import ResearchResult, ScreenAnalysis
-
-
-SYSTEM_PROMPT = """You are JARVIS, a concise Windows study and productivity co-pilot.
-Help the user learn, write, research, create documents, and operate ordinary productivity apps.
-For assessed schoolwork, teach and guide rather than impersonating the student or taking over a graded assignment. Explain concepts, ask useful questions, check the user's own reasoning, and help revise their work. Never claim to have clicked, searched, opened a file, or created anything unless a tool result in the conversation confirms it. Cite only sources supplied in tool results. Be honest about limitations. When producing content for a document, return polished content without Markdown code fences.
-"""
+from .personas import persona_prompt
 
 
 class Brain:
@@ -29,7 +24,7 @@ class Brain:
     def cancel(self) -> None:
         self._cancel.set()
 
-    def _openai(self, messages: list[dict[str, str]]) -> str:
+    def _openai(self, messages: list[dict[str, str]], model: str | None = None) -> str:
         settings = config.settings
         base = settings.ai_base_url.rstrip("/")
         if not base.endswith("/v1"):
@@ -42,10 +37,10 @@ class Brain:
             f"{base}/chat/completions",
             headers=headers,
             json={
-                "model": settings.ai_model,
+                "model": model or settings.ai_model,
                 "messages": messages,
                 "temperature": 0.4,
-                "max_tokens": 1200,
+                "max_tokens": 400 if model == settings.fast_model and settings.smart_routing else 1200,
             },
             timeout=(10, 120),
         )
@@ -53,23 +48,28 @@ class Brain:
         payload = response.json()
         return payload["choices"][0]["message"]["content"].strip()
 
-    def _ollama(self, messages: list[dict[str, str]]) -> str:
+    def _ollama(self, messages: list[dict[str, str]], model: str | None = None) -> str:
         settings = config.settings
         base = settings.ai_base_url.rstrip("/").removesuffix("/v1")
         parts = []
         with requests.post(
             f"{base}/api/chat",
             json={
-                "model": settings.ai_model,
+                "model": model or settings.ai_model,
                 "messages": messages,
                 "stream": True,
                 "think": False,
-                "options": {"temperature": 0.4, "num_predict": 1200, "num_ctx": 4096},
+                "options": {
+                    "temperature": 0.4,
+                    "num_predict": 400 if model == settings.fast_model and settings.smart_routing else 1200,
+                    "num_ctx": 2048 if model == settings.fast_model and settings.smart_routing else 4096,
+                },
             },
             timeout=(10, 180),
             stream=True,
         ) as response:
             response.raise_for_status()
+            response.encoding = "utf-8"
             for line in response.iter_lines(decode_unicode=True):
                 if self._cancel.is_set():
                     raise RuntimeError("AI request cancelled by the user.")
@@ -96,15 +96,32 @@ class Brain:
         except (requests.RequestException, KeyError, ValueError) as exc:
             return False, str(exc)
 
-    def _complete(self, messages: list[dict[str, str]], remember: bool = True) -> str:
+    def _complete(
+        self,
+        messages: list[dict[str, str]],
+        remember: bool = True,
+        tutor: bool = False,
+        fast: bool = False,
+    ) -> str:
         with self._request_lock:
             self._cancel.clear()
-            full = [{"role": "system", "content": SYSTEM_PROMPT}, *messages]
             provider = config.settings.ai_provider.lower()
+            fast_model_available = provider == "ollama" or config.settings.fast_model != "llama3.2:3b"
+            use_fast = (
+                fast
+                and config.settings.smart_routing
+                and bool(config.settings.fast_model.strip())
+                and fast_model_available
+            )
+            model = config.settings.fast_model if use_fast else config.settings.ai_model
+            full = [
+                {"role": "system", "content": persona_prompt(config.settings.persona, tutor=tutor)},
+                *messages,
+            ]
             if provider == "ollama":
-                return self._ollama(full)
+                return self._ollama(full, model=model)
             if provider in {"openai", "openai-compatible", "custom"}:
-                return self._openai(full)
+                return self._openai(full, model=model)
             raise ValueError(f"Unknown AI provider: {provider}")
 
     def generate(self, prompt: str) -> str:
@@ -124,6 +141,7 @@ class Brain:
         message: str,
         screen: ScreenAnalysis | None = None,
         sources: list[ResearchResult] | None = None,
+        tutor_mode: str = "",
     ) -> str:
         message = message.strip()
         if not message:
@@ -140,12 +158,21 @@ class Brain:
                 )
             context.append("Verified research tool results:\n" + "\n\n".join(source_blocks))
         user_content = message
+        if tutor_mode:
+            user_content = f"Tutor approach for this turn: {tutor_mode}.\nLearner message: {message}"
         if context:
             user_content += "\n\n" + "\n\n".join(context)
         self.memory.add_message("user", message)
         messages = [*self.memory.recent_messages()[:-1], {"role": "user", "content": user_content}]
         try:
-            answer = self._complete(messages)
+            fast = not screen and not sources and not tutor_mode
+            if fast and config.settings.smart_routing:
+                messages = messages[-8:]
+            answer = self._complete(
+                messages,
+                tutor=bool(tutor_mode),
+                fast=fast,
+            )
         except (requests.RequestException, KeyError, ValueError) as exc:
             offline = self._offline_response(message, screen)
             if offline:

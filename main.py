@@ -13,6 +13,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="JARVIS Windows study and productivity co-pilot")
     parser.add_argument("--api", action="store_true", help="Run only the local FastAPI backend")
     parser.add_argument("--startup", action="store_true", help="Start in the notification area with global hotkeys active")
+    parser.add_argument("--hud", action="store_true", help="Open the transparent HUD instead of Control Centre")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
@@ -41,28 +42,37 @@ def main() -> int:
     app.setStyle("Fusion")
     app.setQuitOnLastWindowClosed(False)
     from jarvis.config import config
+    from jarvis.control_center import ControlCenter
     from jarvis.ui import JarvisWindow
 
     window = JarvisWindow()
+    control_center = ControlCenter(window)
     icon = QIcon(str(Path(__file__).resolve().parent / "jarvis" / "assets" / "icon.png"))
     window.setWindowIcon(icon)
+    control_center.setWindowIcon(icon)
     tray = QSystemTrayIcon(icon, app)
     tray.setToolTip(f"JARVIS — {config.settings.hotkey_toggle} to show or hide")
     menu = QMenu()
-    menu.addAction("Show / hide JARVIS", window.toggle_hud)
+    menu.addAction("Open Control Centre", control_center.show)
+    menu.addAction("Show / hide HUD", window.toggle_hud)
     menu.addAction("Emergency stop", window.emergency_stop)
     menu.addSeparator()
     menu.addAction("Quit JARVIS", window.close)
     tray.setContextMenu(menu)
     tray.activated.connect(
-        lambda reason: window.toggle_hud()
+        lambda reason: control_center.show()
         if reason == QSystemTrayIcon.ActivationReason.Trigger
         else None
     )
     tray.show()
     app.aboutToQuit.connect(tray.hide)
     if not args.startup:
-        window.show()
+        if args.hud:
+            window.show()
+        else:
+            control_center.show()
+            control_center.raise_()
+            control_center.activateWindow()
     return app.exec()
 
 

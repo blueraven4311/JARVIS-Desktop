@@ -1,6 +1,6 @@
 # JARVIS for Windows — Beginner Setup Guide
 
-JARVIS is a Windows desktop study and productivity assistant with a distributed transparent HUD, real OCR, live web research, local or API-based AI, voice output, document creation, and user-controlled Windows input.
+JARVIS is a Windows desktop study and productivity assistant with a standalone Control Centre, dedicated Tutor, eleven voice/personality modes, distributed transparent HUD, real OCR, live web research, local or API-based AI, document creation, and user-controlled Windows input.
 
 **New to JARVIS? [Watch the 65-second video installation guide](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.0.0/Install-JARVIS.mp4), then follow the detailed steps below.**
 
@@ -9,7 +9,7 @@ JARVIS is a Windows desktop study and productivity assistant with a distributed 
 1. Run **`JARVIS-Setup.exe`**.
 2. Choose the install location and whether to create a Desktop shortcut.
 3. Launch JARVIS from the final installer page or the Desktop shortcut.
-4. The panels appear separately over your desktop. JARVIS also appears in the notification area near the clock.
+4. The standalone **Control Centre** opens. Use **Ctrl+End** whenever you want the separate transparent HUD. JARVIS also appears in the notification area near the clock; closing the Control Centre leaves it running there.
 
 The installed app does not require Python. The complete Python source is included in the app's `Source` folder.
 
@@ -44,6 +44,8 @@ Open **SETTINGS** in the Interactive Modules panel.
 - AI provider: `ollama`
 - AI base URL: `http://localhost:11434`
 - AI model: `qwen3:14b`
+- Fast chat model: `llama3.2:3b` (run `ollama pull llama3.2:3b` if it is not installed)
+- Smart routing: enabled for faster ordinary conversation
 - API key: leave empty
 
 Click **Test AI connection**, then **Save**. A connection test can take time while the model loads. If Ollama is not running, start it from Windows or run `ollama serve` in a terminal.
@@ -95,23 +97,42 @@ The first Google Docs command opens a **dedicated JARVIS Chrome/Edge profile**. 
 
 Google uses your own signed-in session. Local Word/PDF creation has also been verified. Files are saved under **Documents\JARVIS** by date and opened automatically.
 
-## 6. Voice
+## 6. Control Centre and Tutor
 
-Voice output uses installed Windows voices. Enable or disable it in Settings. Enable **Listen for voice commands at startup** only if you want the microphone active; it is off by default. Speech recognition uses Google's online recognition service and requires internet access. Speak commands such as `Hey JARVIS`, `Scan my screen`, or `Stop everything`. Sending another command or pressing Emergency Stop interrupts speech.
+The desktop icon opens the standalone Control Centre. The sidebar's **New session** archives the current conversation locally and starts a fresh context. **Search conversation** finds text in the Assistant or Tutor transcript. Recent prompts can be reused with one click.
 
-## 7. Screen vision, research, and study help
+Open **Tutor** for guided learning rather than ordinary chat. Choose a subject, optionally enter a level such as Year 9 or GCSE, then select an approach:
+
+- **Explain:** a clear concept explanation.
+- **Socratic:** one guiding question at a time.
+- **Worked example:** steps and a worked example.
+- **Practice:** one practice question at a time; answer in the same box to continue.
+- **Hint:** the smallest useful next clue.
+- **Check my work:** paste your reasoning and answer for precise feedback.
+
+**Scan screen** captures real OCR context. **Use scanned question** places the detected question in the Tutor input for review before sending. The animated neural-link bar appears during genuine AI work and shows elapsed time, not a simulated percentage.
+
+## 7. Voice
+
+The default neural voices use Microsoft's online Edge TTS service and require internet access. Choose **Offline Windows voices** in Settings if you prefer fully offline speech. If neural synthesis fails, JARVIS automatically falls back to an installed Windows voice and reports the change. The offline selection is Microsoft David or Zira, depending on the persona.
+
+Choose any of the eleven modes: **J.A.R.V.I.S., F.R.I.D.A.Y., E.D.I.T.H., Karen, E.V., Veronica, D.U.M.-E, U, Tactical A.I., Jocasta, or N.A.T.A.L.I.E.** Each mode changes both the conversational style and voice configuration. They are fictional interface personas, not actor voice clones. **Preview voice** synthesizes and plays a real sample.
+
+Enable or disable voice output in the Control Centre or Settings. Enable **Listen for voice commands at startup** only if you want the microphone active; it is off by default. **Conversation mode** enables natural follow-ups without repeating a wake phrase. Speech recognition uses Google's online recognition service and requires internet access. Sending another command or pressing Emergency Stop interrupts speech.
+
+## 8. Screen vision, research, and study help
 
 OCR is performed locally with Tesseract. Screen captures are not saved by default; optional troubleshooting captures are controlled in Settings. Internet research performs live searches, reads pages, and displays the real URLs used.
 
 JARVIS explains concepts, helps with reasoning, checks work you provide, researches educational topics, and operates ordinary productivity apps through explicit commands. You review and control schoolwork submissions. The recognition engine analyses each page instead of using a fixed list of supported sites, and it remembers useful OCR layout hints for future sessions.
 
-## 8. Data and privacy
+## 9. Data and privacy
 
 JARVIS stores settings, recent conversation history, preferences, and remembered OCR layout hints under `%APPDATA%\JARVIS`. Output documents are under `Documents\JARVIS`. The dedicated browser profile is under `%APPDATA%\JARVIS\browser-profile`.
 
 Uninstalling the app does not delete these personal files. Delete that JARVIS data folder yourself if you want to remove conversation history and the dedicated browser profile. Do not share API keys or passwords in chat.
 
-## 9. Real test procedure
+## 10. Real test procedure
 
 Open **DIAGNOSTICS** and choose **Run live checks**. It tests the installed OCR engine, captures the current screen, attempts website/question recognition, performs a real web search and page read, contacts the configured AI, and creates then removes a test Word/PDF document.
 
@@ -125,9 +146,11 @@ For individual proof:
 6. **Document:** enter `Make a poster about the water cycle`. Confirm that the PDF opens and that real `.docx` and `.pdf` files exist in `Documents\JARVIS\<date>`.
 7. **Emergency Stop:** start an AI request, then press **Ctrl+Shift+End**. The response should end with a cancellation message and automated input must remain stopped.
 8. **Shortcuts/click-through:** press **Ctrl+End** to hide and restore the HUD. Click **PASS-THROUGH**, verify clicks reach the app beneath a panel, then press **Ctrl+End** twice to restore controls.
-9. **Navigation:** use your own school account and remain in control. Scan a question and check the OCR report. JARVIS deliberately does not automatically submit or advance assessed work; this is not reported as a passing automatic-navigation test.
+9. **Voice and personas:** select each required mode and click **Preview voice**. Confirm that a real sample plays and that the mode description changes. Disconnect from the internet or choose **Offline Windows voices** and confirm that speech still works through the fallback.
+10. **Control Centre and Tutor:** ask an ordinary follow-up in Assistant and confirm that no scan occurs unless you refer to the screen. In Tutor, select **Practice**, request a mathematics question, answer it, and confirm that the next response evaluates your attempt. Start a new session and verify that conversation search and recent-prompt controls still work.
+11. **Navigation:** use your own school account and remain in control. Scan a question and check the OCR report. JARVIS deliberately does not automatically submit or advance assessed work; this is not reported as a passing automatic-navigation test.
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
 - **AI unavailable:** start Ollama; run `ollama list`; check the exact model name; test `http://localhost:11434` in a browser. For an API, check its URL, model ID, quota, and key.
 - **AI is slow:** the 14B model can take tens of seconds on CPU. Wait or stop the task. You can choose a smaller installed model in Settings.

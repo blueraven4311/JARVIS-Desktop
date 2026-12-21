@@ -46,6 +46,16 @@ class Memory:
             self.data["messages"] = self.data["messages"][-200:]
             self._save()
 
+    def start_new_session(self) -> None:
+        with self._lock:
+            messages = self.data["messages"]
+            if messages:
+                session_id = datetime.now(timezone.utc).strftime("session-%Y%m%d-%H%M%S")
+                self.data["sessions"][session_id] = {"messages": messages}
+                self.data["sessions"] = dict(list(self.data["sessions"].items())[-20:])
+            self.data["messages"] = []
+            self._save()
+
     def recent_messages(self, limit: int = 16) -> list[dict[str, str]]:
         with self._lock:
             return [

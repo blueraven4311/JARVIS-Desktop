@@ -28,11 +28,17 @@ class Settings:
     ai_provider: str = "ollama"
     ai_base_url: str = "http://localhost:11434"
     ai_model: str = "llama3.2:3b"
+    fast_model: str = "llama3.2:3b"
+    smart_routing: bool = True
     scan_interval: float = 3.0
     opacity: float = 0.88
     hud_scale: float = 1.0
     voice_enabled: bool = True
     microphone_enabled: bool = False
+    voice_engine: str = "neural"
+    neural_voice: str = "en-GB-OliverNeural"
+    persona: str = "jarvis"
+    conversation_mode: bool = False
     save_captures: bool = False
     automation_approval: bool = True
     tesseract_path: str = ""

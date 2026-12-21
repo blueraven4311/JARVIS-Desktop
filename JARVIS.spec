@@ -4,6 +4,8 @@ binaries = []
 datas = [("jarvis/assets", "jarvis/assets")]
 hiddenimports = [
     "pyttsx3.drivers.sapi5",
+    "edge_tts",
+    "PySide6.QtMultimedia",
     "win32com.client",
     "win32timezone",
     "comtypes.gen.UIAutomationClient",

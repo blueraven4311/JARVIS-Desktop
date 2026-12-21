@@ -2,21 +2,41 @@
 
 <div align="center">
 
-  **A transparent, voice-enabled AI study and desktop productivity assistant for Windows.**
+  **A standalone AI Control Centre, voice-enabled tutor, and transparent desktop HUD for Windows.**
 
-  See your screen with local OCR, reason with a configurable AI model, research real web sources, create documents, and control Windows through an interactive sci-fi HUD.
+  Chat naturally, choose from eleven AI personas, learn in a dedicated Tutor workspace, see your screen with local OCR, research real web sources, create documents, and control Windows.
 
   [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=for-the-badge)](https://github.com/blueraven4311/JARVIS-Desktop)
   [![Latest release](https://img.shields.io/github/v/release/blueraven4311/JARVIS-Desktop?display_name=tag&style=for-the-badge&color=18DEF2)](https://github.com/blueraven4311/JARVIS-Desktop/releases/latest)
   [![Python](https://img.shields.io/badge/python-3.12-3776AB?style=for-the-badge)](https://www.python.org/)
   [![AI](https://img.shields.io/badge/AI-Ollama%20%2F%20OpenAI--compatible-7952B3?style=for-the-badge)](SETUP.md#3-configure-the-ai)
 
-  ### [Download JARVIS for Windows](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.0.0/JARVIS-Setup.exe)
+  ### [Download JARVIS for Windows](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.0/JARVIS-Setup.exe)
 
-  **146 MB installer · No Python required · Complete source included**
+  **154 MB installer · No Python required · Complete source included**
 
   [Quick start](#quick-start) · [Features](#what-jarvis-can-do) · [Installation video](#watch-the-installation-video) · [AI configuration](#configure-your-ai) · [Setup guide](SETUP.md) · [Developer guide](#developer-guide)
 </div>
+
+---
+
+![JARVIS standalone Control Centre with sidebar, persona selector, neural visualizer, and conversation workspace](docs/images/jarvis-control-center.png)
+
+## Standalone Control Centre and Tutor
+
+The desktop icon now opens a complete framed application—not just an overlay. Its sidebar provides real session and conversation-search controls, recent prompts, and quick access to the HUD and settings.
+
+- **Assistant:** persistent text conversation, optional microphone conversation, live activity feedback, voice controls, and eleven selectable personas.
+- **Tutor:** Explain, Socratic, Worked Example, Practice, Hint, and Check My Work approaches, with subject and learner-level context.
+- **Screen vision:** real OCR results, active window, detected question/options, confidence, and verified research links.
+- **Tools:** working document, poster, Google Docs, research, diagnostics, HUD, pause, and Emergency Stop controls.
+- **Creative loading indicator:** animated neural-link activity with real elapsed time; it never displays a fabricated percentage.
+
+![JARVIS neural-link loading animation during a real AI request](docs/images/jarvis-loading.png)
+
+Personas include **J.A.R.V.I.S., F.R.I.D.A.Y., E.D.I.T.H., Karen, E.V., Veronica, D.U.M.-E, U, Tactical A.I., Jocasta, and N.A.T.A.L.I.E.** Each has its own conversational style and neural voice configuration. These are original interface personas, not actor voice clones.
+
+![JARVIS Tutor with teaching approaches, subject selection, and learner-level context](docs/images/jarvis-tutor.png)
 
 ---
 
@@ -32,7 +52,7 @@
 
 ## What is JARVIS?
 
-JARVIS is a **native Windows desktop application**, not a website or a static dashboard. It places separate transparent panels over your existing apps and connects them to a real local backend.
+JARVIS is a **native Windows desktop application**, not a website or a static dashboard. It includes a full Control Centre and separate transparent HUD panels over your existing apps, all connected to one real local backend.
 
 Ask it to explain a concept, scan readable text, research a topic, produce a Word document or PDF poster, open a website, create a Google Doc through a visible browser, or perform an explicit mouse/keyboard action. The interface stays out of the way when hidden and can be recalled from anywhere with a global shortcut.
 
@@ -62,6 +82,7 @@ Ask it to explain a concept, scan readable text, research a topic, produce a Wor
 - Run locally and privately with **Ollama**.
 - Use an **OpenAI-compatible API** when preferred.
 - Choose the exact model and base URL in Settings.
+- Smart routing uses a configurable fast model for ordinary chat and the stronger model for tutoring, screen analysis, research, and documents.
 - Maintain conversation context and remember the current session.
 - Ask follow-up questions without repeating the whole request.
 - Cancel an in-progress response immediately.
@@ -84,8 +105,9 @@ Ask it to explain a concept, scan readable text, research a topic, produce a Wor
 
 ### Voice and Windows control
 
-- Speak responses using installed Windows voices.
-- Optional microphone commands, disabled by default.
+- Natural British and international neural voices through Edge TTS, with automatic offline Windows-voice fallback.
+- Distinct voice and personality settings for every selectable AI persona.
+- Optional microphone commands and natural follow-up conversation, disabled by default.
 - Interrupt speech by sending another command or stopping the assistant.
 - Move and click the mouse, scroll, type text, and press shortcuts.
 - Return to the last app for an explicit typing command.
@@ -115,12 +137,12 @@ Ask it to explain a concept, scan readable text, research a topic, produce a Wor
 
 Open **SETTINGS** in the Interactive Modules panel to configure:
 
-- AI provider, base URL, model, and API key.
+- AI provider, base URL, main model, fast chat model, smart routing, and API key.
 - Tesseract OCR location and continuous-scan interval.
 - HUD opacity and overall size.
 - Any accent colour, with changes applied live to all panels.
 - Show/hide and Emergency Stop global shortcuts.
-- Voice output, optional microphone listening, animations, and overlay effects.
+- AI persona, neural/offline voice engine, live voice preview, voice output, optional conversation mode, animations, and overlay effects.
 - Optional troubleshooting captures and automation approval.
 
 ### Global shortcuts
@@ -136,7 +158,7 @@ Both shortcuts are rebindable. JARVIS starts hidden in the notification area whe
 
 ### 1. Download and install
 
-Download **[JARVIS-Setup.exe](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.0.0/JARVIS-Setup.exe)** from release **v1.0.0**, run it, and follow the installer pages. The installed application does not require Python.
+Download **[JARVIS-Setup.exe](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.0/JARVIS-Setup.exe)** from release **v1.1.0**, run it, and follow the installer pages. The installed application does not require Python.
 
 ### 2. Install OCR and local AI
 
@@ -205,7 +227,7 @@ Open **DIAGNOSTICS → Run live checks** to test the actual installation:
 - Configured AI connectivity.
 - Creation and validation of a real Word/PDF document.
 
-Separate safe tests move the pointer 60 pixels and return it, or type test text into a dedicated diagnostics field. The complete step-by-step acceptance procedure is in [SETUP.md](SETUP.md#9-real-test-procedure).
+Separate safe tests move the pointer 60 pixels and return it, or type test text into a dedicated diagnostics field. The complete step-by-step acceptance procedure is in [SETUP.md](SETUP.md#10-real-test-procedure).
 
 ## Developer guide
 
@@ -255,6 +277,8 @@ JARVIS-Desktop/
 ├── SETUP.md                     # Beginner setup and real test procedure
 ├── docs/images/                 # README interface images
 └── jarvis/
+    ├── control_center.py        # Standalone app, sidebar, Tutor, and tools
+    ├── personas.py              # AI personalities and neural voice profiles
     ├── ui.py                    # Distributed HUD and command workflow
     ├── hud_widgets.py           # Transparent panels and desktop overlay
     ├── visualizer.py            # Animated neural visualizer
@@ -276,17 +300,17 @@ JARVIS-Desktop/
 
 - **[Complete beginner setup guide](SETUP.md)**
 - **[AI provider configuration](SETUP.md#3-configure-the-ai)**
-- **[Voice commands](SETUP.md#6-voice)**
-- **[Privacy and stored data](SETUP.md#8-data-and-privacy)**
-- **[Real feature-test procedure](SETUP.md#9-real-test-procedure)**
-- **[Troubleshooting](SETUP.md#10-troubleshooting)**
+- **[Voice commands](SETUP.md#7-voice)**
+- **[Privacy and stored data](SETUP.md#9-data-and-privacy)**
+- **[Real feature-test procedure](SETUP.md#10-real-test-procedure)**
+- **[Troubleshooting](SETUP.md#11-troubleshooting)**
 
 If something does not work on a particular website or device, include the diagnostics result and the exact behavior you saw when opening an issue. Do not attach passwords, API keys, private documents, or personal screen captures.
 
 ---
 
 <div align="center">
-  <strong>JARVIS 1.0.0 for Windows</strong><br>
-  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/tag/v1.0.0">View the release</a> ·
-  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.0.0/JARVIS-Setup.exe">Download the installer</a>
+  <strong>JARVIS 1.1.0 for Windows</strong><br>
+  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/tag/v1.1.0">View the release</a> ·
+  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.0/JARVIS-Setup.exe">Download the installer</a>
 </div>
