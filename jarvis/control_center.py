@@ -64,6 +64,7 @@ QLineEdit, QComboBox { font-family: Consolas; font-size: 13px; min-height: 22px;
 QTextBrowser { font-size: 15px; }
 QLineEdit:focus, QComboBox:focus { border-color: #42dce9; }
 QTextBrowser { padding: 14px; }
+QTextBrowser#liveResponse { background: #061e29; border-color: #2b9fb0; color: #c9f2f5; }
 QComboBox::drop-down { border: none; width: 24px; }
 QScrollArea { border: none; background: transparent; }
 QScrollBar:vertical { background: #04121a; width: 8px; }
@@ -219,6 +220,7 @@ class ControlCenter(QMainWindow):
     def __init__(self, controller) -> None:
         super().__init__()
         self.controller = controller
+        self._live_text = {"assistant": "", "tutor": ""}
         self.setWindowTitle("JARVIS — Control Centre")
         self.resize(1240, 800)
         self.setMinimumSize(960, 650)
@@ -238,6 +240,7 @@ class ControlCenter(QMainWindow):
         self.setStyleSheet(APP_STYLE)
 
         controller.interaction_started.connect(self._interaction_started)
+        controller.interaction_token.connect(self._interaction_token)
         controller.interaction_finished.connect(self._interaction_finished)
         controller.interaction_error.connect(self._interaction_error)
         controller.scan_updated.connect(self._update_scan)
@@ -326,6 +329,8 @@ class ControlCenter(QMainWindow):
             return
         self.controller.service.memory.start_new_session()
         self.controller.voice.stop_speaking()
+        self._clear_live("assistant")
+        self._clear_live("tutor")
         self.chat.clear()
         self.tutor_chat.clear()
         self._load_history()
@@ -447,6 +452,11 @@ class ControlCenter(QMainWindow):
         self.assistant_progress = NeuralProgress()
         self.assistant_progress.set_active(False)
         chat_layout.addWidget(self.assistant_progress)
+        self.assistant_stream = QTextBrowser()
+        self.assistant_stream.setObjectName("liveResponse")
+        self.assistant_stream.setMaximumHeight(160)
+        self.assistant_stream.hide()
+        chat_layout.addWidget(self.assistant_stream)
         self.chat = QTextBrowser()
         self.chat.setOpenExternalLinks(True)
         self.chat.setMinimumWidth(430)
@@ -494,6 +504,11 @@ class ControlCenter(QMainWindow):
         self.tutor_progress = NeuralProgress()
         self.tutor_progress.set_active(False)
         tutor_layout.addWidget(self.tutor_progress)
+        self.tutor_stream = QTextBrowser()
+        self.tutor_stream.setObjectName("liveResponse")
+        self.tutor_stream.setMaximumHeight(160)
+        self.tutor_stream.hide()
+        tutor_layout.addWidget(self.tutor_stream)
         self.tutor_chat = QTextBrowser()
         self.tutor_chat.setOpenExternalLinks(True)
         self.tutor_chat.setMinimumHeight(340)
@@ -699,7 +714,29 @@ class ControlCenter(QMainWindow):
             self.controller.pause()
         self._refresh()
 
+    def _clear_live(self, channel: str) -> None:
+        if channel not in self._live_text:
+            return
+        stream = self.tutor_stream if channel == "tutor" else self.assistant_stream
+        self._live_text[channel] = ""
+        stream.clear()
+        stream.hide()
+
+    def _interaction_token(self, channel: str, token: str) -> None:
+        if channel not in self._live_text:
+            return
+        stream = self.tutor_stream if channel == "tutor" else self.assistant_stream
+        if not self._live_text[channel]:
+            stream.show()
+        self._live_text[channel] += token
+        cursor = stream.textCursor()
+        cursor.movePosition(QTextCursor.MoveOperation.End)
+        stream.setTextCursor(cursor)
+        stream.insertPlainText(token)
+        stream.verticalScrollBar().setValue(stream.verticalScrollBar().maximum())
+
     def _interaction_started(self, channel: str, message: str) -> None:
+        self._clear_live(channel)
         target = self.tutor_chat if channel == "tutor" else self.chat if channel == "assistant" else None
         if target is not None:
             self._append_message(target, "YOU", message)
@@ -707,6 +744,7 @@ class ControlCenter(QMainWindow):
     def _interaction_finished(self, channel: str, result: object) -> None:
         if channel not in {"assistant", "tutor"}:
             return
+        self._clear_live(channel)
         target = self.tutor_chat if channel == "tutor" else self.chat
         self._append_message(target, get_persona(config.settings.persona).name, result.get("answer", "No response."))
         self._refresh_recent_prompts()
@@ -717,6 +755,7 @@ class ControlCenter(QMainWindow):
 
     def _interaction_error(self, channel: str, message: str) -> None:
         if channel in {"assistant", "tutor"}:
+            self._clear_live(channel)
             target = self.tutor_chat if channel == "tutor" else self.chat
             self._append_message(target, "SYSTEM", "The action could not be completed. " + message)
 

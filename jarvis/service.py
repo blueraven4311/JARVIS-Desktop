@@ -60,7 +60,14 @@ class AssistantService:
             with self._lock:
                 self.activity = "Online"
 
-    def ask(self, message: str, use_screen: bool | None = None, after_capture=None, tutor_mode: str = "") -> str:
+    def ask(
+        self,
+        message: str,
+        use_screen: bool | None = None,
+        after_capture=None,
+        tutor_mode: str = "",
+        on_token: Callable[[str], None] | None = None,
+    ) -> str:
         if use_screen is None:
             use_screen = self._needs_screen(message)
         with self._lock:
@@ -75,14 +82,20 @@ class AssistantService:
             return self.brain.respond(
                 message,
                 screen=screen,
-                sources=self.last_sources,
+                sources=self.last_sources if self._needs_sources(message) else None,
                 tutor_mode=tutor_mode,
+                on_token=on_token,
             )
         finally:
             with self._lock:
                 self.activity = "Online"
 
-    def command(self, message: str, after_capture=None) -> dict[str, Any]:
+    def command(
+        self,
+        message: str,
+        after_capture=None,
+        on_token: Callable[[str], None] | None = None,
+    ) -> dict[str, Any]:
         text = message.strip()
         lowered = text.lower().strip()
         if not text:
@@ -91,7 +104,7 @@ class AssistantService:
             stripped = re.sub(r"^hey,?\s+jarvis[, ]*", "", text, flags=re.IGNORECASE).strip()
             if not stripped:
                 return {"answer": "Yes? I’m ready.", "kind": "voice"}
-            return self.command(stripped, after_capture=after_capture)
+            return self.command(stripped, after_capture=after_capture, on_token=on_token)
         if lowered in {"stop", "stop everything", "emergency stop"}:
             self.stop()
             return {"answer": "All automated input stopped.", "kind": "stop"}
@@ -112,7 +125,7 @@ class AssistantService:
             return {"answer": scan.brief(), "kind": "scan", "scan": scan}
         search_match = re.match(r"^(?:search(?: the internet)?(?: for)?|research)\s+(.+)", text, re.IGNORECASE)
         if search_match:
-            return self._research_answer(search_match.group(1))
+            return self._research_answer(search_match.group(1), on_token=on_token)
         docs_poster_match = re.match(r"^(?:make|create|design)(?: me)? (?:a |an )?poster (?:on|in) (?:google )?docs(?: about| on| titled)?\s*(.*)", text, re.IGNORECASE)
         if docs_poster_match:
             topic = docs_poster_match.group(1).strip()
@@ -176,12 +189,17 @@ class AssistantService:
         if any(phrase in lowered for phrase in ("explain", "working", "check my answer", "find the answer", "what is this question")):
             if self.last_scan is None and self._needs_screen(text):
                 self.scan(after_capture=after_capture)
-            return {"answer": self.ask(text, after_capture=after_capture), "kind": "ai"}
-        return {"answer": self.ask(text, after_capture=after_capture), "kind": "ai"}
+            return {"answer": self.ask(text, after_capture=after_capture, on_token=on_token), "kind": "ai"}
+        return {"answer": self.ask(text, after_capture=after_capture, on_token=on_token), "kind": "ai"}
 
-    def tutor(self, message: str, mode: str) -> dict[str, Any]:
+    def tutor(
+        self,
+        message: str,
+        mode: str,
+        on_token: Callable[[str], None] | None = None,
+    ) -> dict[str, Any]:
         return {
-            "answer": self.ask(message, use_screen=False, tutor_mode=mode),
+            "answer": self.ask(message, use_screen=False, tutor_mode=mode, on_token=on_token),
             "kind": "tutor",
         }
 
@@ -195,7 +213,15 @@ class AssistantService:
         )
         return any(re.search(pattern, lowered) for pattern in patterns)
 
-    def _research_answer(self, query: str) -> dict[str, Any]:
+    @staticmethod
+    def _needs_sources(message: str) -> bool:
+        return bool(re.search(r"\b(?:sources?|research|articles?|citations?|links?)\b", message.casefold()))
+
+    def _research_answer(
+        self,
+        query: str,
+        on_token: Callable[[str], None] | None = None,
+    ) -> dict[str, Any]:
         sources = self.research(query)
         if not sources:
             return {"answer": "The live search returned no results. Try a more specific query.", "kind": "research"}
@@ -204,6 +230,7 @@ class AssistantService:
             "Compare the sources, explain limitations, and include source numbers with links.",
             screen=self.last_scan,
             sources=sources,
+            on_token=on_token,
         )
         return {
             "answer": answer + "\n\nResearch sources:\n" + format_sources(sources),

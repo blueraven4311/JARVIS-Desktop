@@ -71,6 +71,7 @@ class JarvisWindow(QMainWindow):
     hotkey_stop = Signal()
     capture_done = Signal()
     interaction_started = Signal(str, str)
+    interaction_token = Signal(str, str)
     interaction_finished = Signal(str, object)
     interaction_error = Signal(str, str)
     scan_updated = Signal(object)
@@ -571,7 +572,11 @@ class JarvisWindow(QMainWindow):
             try:
                 if input_action:
                     time.sleep(0.15)
-                return self.service.command(command, after_capture=self.capture_done.emit)
+                return self.service.command(
+                    command,
+                    after_capture=self.capture_done.emit,
+                    on_token=lambda token: self.interaction_token.emit("assistant", token),
+                )
             finally:
                 if hide_for_screen:
                     self.capture_done.emit()
@@ -592,7 +597,11 @@ class JarvisWindow(QMainWindow):
         self.interaction_started.emit("tutor", message)
         self.run_task(
             "Tutoring",
-            lambda: self.service.tutor(message, mode),
+            lambda: self.service.tutor(
+                message,
+                mode,
+                on_token=lambda token: self.interaction_token.emit("tutor", token),
+            ),
             self._tutor_finished,
             channel="tutor",
         )

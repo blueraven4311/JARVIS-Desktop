@@ -11,7 +11,7 @@
   [![Python](https://img.shields.io/badge/python-3.12-3776AB?style=for-the-badge)](https://www.python.org/)
   [![AI](https://img.shields.io/badge/AI-Ollama%20%2F%20OpenAI--compatible-7952B3?style=for-the-badge)](SETUP.md#3-configure-the-ai)
 
-  ### [Download JARVIS for Windows](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.0/JARVIS-Setup.exe)
+  ### [Download JARVIS for Windows](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.1/JARVIS-Setup.exe)
 
   **154 MB installer · No Python required · Complete source included**
 
@@ -30,6 +30,7 @@ The desktop icon now opens a complete framed application—not just an overlay. 
 - **Tutor:** Explain, Socratic, Worked Example, Practice, Hint, and Check My Work approaches, with subject and learner-level context.
 - **Screen vision:** real OCR results, active window, detected question/options, confidence, and verified research links.
 - **Tools:** working document, poster, Google Docs, research, diagnostics, HUD, pause, and Emergency Stop controls.
+- **Fast live answers:** response text streams into the Control Centre as it is generated, concise ordinary chat uses the 3B model, and stale research no longer forces the slower model.
 - **Creative loading indicator:** animated neural-link activity with real elapsed time; it never displays a fabricated percentage.
 
 ![JARVIS neural-link loading animation during a real AI request](docs/images/jarvis-loading.png)
@@ -161,10 +162,10 @@ Both shortcuts are rebindable. JARVIS starts hidden in the notification area whe
 **Easiest method — no Chrome download warning or renaming:** open **Windows PowerShell**, paste this entire line, and press Enter. It downloads the official release, verifies its SHA-256 hash, and opens the installer only if the file matches exactly.
 
 ```powershell
-$u='https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.0/JARVIS-Setup.exe'; $f="$env:TEMP\JARVIS-Setup-v1.1.0.exe"; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest $u -OutFile $f; if ((Get-FileHash $f -Algorithm SHA256).Hash -ne '764581008C13C70F1E71BEED60534EE0D414636148E82E3C32558EF0704BA43F') { Remove-Item $f -Force; throw 'Download verification failed. The installer was not opened.' }; Start-Process $f
+$u='https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.1/JARVIS-Setup.exe'; $h="$u.sha256"; $f="$env:TEMP\JARVIS-Setup-v1.1.1.exe"; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest $u -OutFile $f; $expected=(Invoke-RestMethod $h).Trim().Split()[0].ToUpper(); if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $expected) { Remove-Item $f -Force; throw 'Download verification failed. The installer was not opened.' }; Start-Process $f
 ```
 
-Alternatively, download **[JARVIS-Setup.exe](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.0/JARVIS-Setup.exe)** from release **v1.1.0**, run it, and follow the installer pages. Chrome may display an **isn’t commonly downloaded** reputation warning for this new, unsigned application; choose **See more → Keep** in Chrome’s download bubble if you use the browser method. Never rename a partial `.crdownload` file unless its completed hash has been verified.
+Alternatively, download **[JARVIS-Setup.exe](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.1/JARVIS-Setup.exe)** from release **v1.1.1**, run it, and follow the installer pages. Chrome may display an **isn’t commonly downloaded** reputation warning for this new, unsigned application; choose **See more → Keep** in Chrome’s download bubble if you use the browser method. Never rename a partial `.crdownload` file unless its completed hash has been verified.
 
 The installed application does not require Python. Windows SmartScreen can still appear because the installer is not commercially code-signed; only continue with the official hash-verified file.
 
@@ -318,7 +319,7 @@ If something does not work on a particular website or device, include the diagno
 ---
 
 <div align="center">
-  <strong>JARVIS 1.1.0 for Windows</strong><br>
-  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/tag/v1.1.0">View the release</a> ·
-  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.0/JARVIS-Setup.exe">Download the installer</a>
+  <strong>JARVIS 1.1.1 for Windows</strong><br>
+  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/tag/v1.1.1">View the release</a> ·
+  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.1/JARVIS-Setup.exe">Download the installer</a>
 </div>

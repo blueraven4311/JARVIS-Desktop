@@ -5,7 +5,7 @@ import json
 import operator
 import re
 import threading
-from typing import Any
+from typing import Any, Callable
 
 import requests
 
@@ -13,6 +13,9 @@ from .config import config
 from .memory import Memory
 from .models import ResearchResult, ScreenAnalysis
 from .personas import persona_prompt
+
+
+FAST_CHAT_PROMPT = """For ordinary conversation, lead with the answer and keep it concise: normally under 70 words, with no introductory or closing pleasantries. Use at most four short bullets when a list helps. Give more detail only when the user explicitly asks for it."""
 
 
 class Brain:
@@ -24,12 +27,18 @@ class Brain:
     def cancel(self) -> None:
         self._cancel.set()
 
-    def _openai(self, messages: list[dict[str, str]], model: str | None = None) -> str:
+    def _openai(
+        self,
+        messages: list[dict[str, str]],
+        model: str | None = None,
+        on_token: Callable[[str], None] | None = None,
+    ) -> str:
         settings = config.settings
         base = settings.ai_base_url.rstrip("/")
         if not base.endswith("/v1"):
             base += "/v1"
         headers = {"Content-Type": "application/json"}
+        fast = model == settings.fast_model and settings.smart_routing
         key = config.get_api_key()
         if key:
             headers["Authorization"] = f"Bearer {key}"
@@ -40,18 +49,27 @@ class Brain:
                 "model": model or settings.ai_model,
                 "messages": messages,
                 "temperature": 0.4,
-                "max_tokens": 400 if model == settings.fast_model and settings.smart_routing else 1200,
+                "max_tokens": 240 if fast else 1200,
             },
             timeout=(10, 120),
         )
         response.raise_for_status()
         payload = response.json()
-        return payload["choices"][0]["message"]["content"].strip()
+        answer = payload["choices"][0]["message"]["content"].strip()
+        if on_token and answer:
+            on_token(answer)
+        return answer
 
-    def _ollama(self, messages: list[dict[str, str]], model: str | None = None) -> str:
+    def _ollama(
+        self,
+        messages: list[dict[str, str]],
+        model: str | None = None,
+        on_token: Callable[[str], None] | None = None,
+    ) -> str:
         settings = config.settings
         base = settings.ai_base_url.rstrip("/").removesuffix("/v1")
         parts = []
+        fast = model == settings.fast_model and settings.smart_routing
         with requests.post(
             f"{base}/api/chat",
             json={
@@ -59,10 +77,11 @@ class Brain:
                 "messages": messages,
                 "stream": True,
                 "think": False,
+                "keep_alive": "30m" if fast else "10m",
                 "options": {
                     "temperature": 0.4,
-                    "num_predict": 400 if model == settings.fast_model and settings.smart_routing else 1200,
-                    "num_ctx": 2048 if model == settings.fast_model and settings.smart_routing else 4096,
+                    "num_predict": 240 if fast else 1200,
+                    "num_ctx": 2048 if fast else 4096,
                 },
             },
             timeout=(10, 180),
@@ -78,7 +97,11 @@ class Brain:
                 data = json.loads(line)
                 if data.get("error"):
                     raise ValueError(str(data["error"]))
-                parts.append(data.get("message", {}).get("content", ""))
+                content = data.get("message", {}).get("content", "")
+                if content:
+                    parts.append(content)
+                    if on_token:
+                        on_token(content)
                 if data.get("done"):
                     break
         answer = "".join(parts).strip()
@@ -102,6 +125,7 @@ class Brain:
         remember: bool = True,
         tutor: bool = False,
         fast: bool = False,
+        on_token: Callable[[str], None] | None = None,
     ) -> str:
         with self._request_lock:
             self._cancel.clear()
@@ -114,14 +138,17 @@ class Brain:
                 and fast_model_available
             )
             model = config.settings.fast_model if use_fast else config.settings.ai_model
+            system_prompt = persona_prompt(config.settings.persona, tutor=tutor)
+            if use_fast:
+                system_prompt += "\n" + FAST_CHAT_PROMPT
             full = [
-                {"role": "system", "content": persona_prompt(config.settings.persona, tutor=tutor)},
+                {"role": "system", "content": system_prompt},
                 *messages,
             ]
             if provider == "ollama":
-                return self._ollama(full, model=model)
+                return self._ollama(full, model=model, on_token=on_token)
             if provider in {"openai", "openai-compatible", "custom"}:
-                return self._openai(full, model=model)
+                return self._openai(full, model=model, on_token=on_token)
             raise ValueError(f"Unknown AI provider: {provider}")
 
     def generate(self, prompt: str) -> str:
@@ -142,6 +169,7 @@ class Brain:
         screen: ScreenAnalysis | None = None,
         sources: list[ResearchResult] | None = None,
         tutor_mode: str = "",
+        on_token: Callable[[str], None] | None = None,
     ) -> str:
         message = message.strip()
         if not message:
@@ -172,6 +200,7 @@ class Brain:
                 messages,
                 tutor=bool(tutor_mode),
                 fast=fast,
+                on_token=on_token,
             )
         except (requests.RequestException, KeyError, ValueError) as exc:
             offline = self._offline_response(message, screen)
