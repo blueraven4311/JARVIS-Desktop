@@ -6,7 +6,17 @@ JARVIS is a Windows desktop study and productivity assistant with a standalone C
 
 ## 1. Install JARVIS
 
-1. Run **`JARVIS-Setup.exe`**.
+**Recommended — one command, no browser download warning or renaming:** open **Windows PowerShell**, paste this entire line, and press Enter.
+
+```powershell
+$u='https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.0/JARVIS-Setup.exe'; $f="$env:TEMP\JARVIS-Setup-v1.1.0.exe"; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest $u -OutFile $f; if ((Get-FileHash $f -Algorithm SHA256).Hash -ne '764581008C13C70F1E71BEED60534EE0D414636148E82E3C32558EF0704BA43F') { Remove-Item $f -Force; throw 'Download verification failed. The installer was not opened.' }; Start-Process $f
+```
+
+This downloads the official release, verifies its SHA-256 hash, and opens the installer only if the file matches exactly. Windows SmartScreen can still appear because the installer is not commercially code-signed; only continue with the official hash-verified file.
+
+**Browser alternative:** download **[JARVIS-Setup.exe](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.0/JARVIS-Setup.exe)**. Chrome may display an **isn’t commonly downloaded** reputation warning for this new, unsigned application; choose **See more → Keep** in Chrome’s download bubble. Never rename a partial `.crdownload` file unless its completed hash has been verified.
+
+1. Run **`JARVIS-Setup.exe`** if it is not already open.
 2. Choose the install location and whether to create a Desktop shortcut.
 3. Launch JARVIS from the final installer page or the Desktop shortcut.
 4. The standalone **Control Centre** opens. Use **Ctrl+End** whenever you want the separate transparent HUD. JARVIS also appears in the notification area near the clock; closing the Control Centre leaves it running there.

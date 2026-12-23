@@ -158,7 +158,15 @@ Both shortcuts are rebindable. JARVIS starts hidden in the notification area whe
 
 ### 1. Download and install
 
-Download **[JARVIS-Setup.exe](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.0/JARVIS-Setup.exe)** from release **v1.1.0**, run it, and follow the installer pages. The installed application does not require Python.
+**Easiest method — no Chrome download warning or renaming:** open **Windows PowerShell**, paste this entire line, and press Enter. It downloads the official release, verifies its SHA-256 hash, and opens the installer only if the file matches exactly.
+
+```powershell
+$u='https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.0/JARVIS-Setup.exe'; $f="$env:TEMP\JARVIS-Setup-v1.1.0.exe"; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest $u -OutFile $f; if ((Get-FileHash $f -Algorithm SHA256).Hash -ne '764581008C13C70F1E71BEED60534EE0D414636148E82E3C32558EF0704BA43F') { Remove-Item $f -Force; throw 'Download verification failed. The installer was not opened.' }; Start-Process $f
+```
+
+Alternatively, download **[JARVIS-Setup.exe](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.0/JARVIS-Setup.exe)** from release **v1.1.0**, run it, and follow the installer pages. Chrome may display an **isn’t commonly downloaded** reputation warning for this new, unsigned application; choose **See more → Keep** in Chrome’s download bubble if you use the browser method. Never rename a partial `.crdownload` file unless its completed hash has been verified.
+
+The installed application does not require Python. Windows SmartScreen can still appear because the installer is not commercially code-signed; only continue with the official hash-verified file.
 
 ### 2. Install OCR and local AI
 
