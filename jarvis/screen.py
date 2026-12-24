@@ -74,19 +74,43 @@ class ScreenVision:
             return ""
         return ""
 
-    def capture(self) -> tuple[Image.Image, tuple[int, int]]:
+    def capture(self, bounds: tuple[int, int, int, int] | None = None) -> tuple[Image.Image, tuple[int, int]]:
         with mss.mss() as capture:
             monitor = capture.monitors[1]
+            if bounds:
+                left, top, right, bottom = bounds
+                monitor = {
+                    "left": max(monitor["left"], left),
+                    "top": max(monitor["top"], top),
+                    "width": min(right, monitor["left"] + monitor["width"]) - max(monitor["left"], left),
+                    "height": min(bottom, monitor["top"] + monitor["height"]) - max(monitor["top"], top),
+                }
+                if monitor["width"] <= 0 or monitor["height"] <= 0:
+                    monitor = capture.monitors[1]
             raw = capture.grab(monitor)
             image = Image.frombytes("RGB", raw.size, raw.bgra, "raw", "BGRX")
             return image, (monitor["left"], monitor["top"])
 
-    def scan(self, save_capture: bool | None = None, after_capture=None) -> ScreenAnalysis:
+    def scan(
+        self,
+        save_capture: bool | None = None,
+        after_capture=None,
+        active_only: bool = False,
+    ) -> ScreenAnalysis:
         if not find_tesseract():
             raise RuntimeError(
                 "Tesseract OCR was not found. Install it or set its path in Settings."
             )
-        image, (offset_x, offset_y) = self.capture()
+        title, app_name, handle = self._active_window()
+        bounds = None
+        if active_only:
+            try:
+                window = pygetwindow.getActiveWindow()
+                if window and window.width > 0 and window.height > 0:
+                    bounds = (window.left, window.top, window.right, window.bottom)
+            except (AttributeError, OSError, RuntimeError):
+                pass
+        image, (offset_x, offset_y) = self.capture(bounds)
         should_save = config.settings.save_captures if save_capture is None else save_capture
         screenshot_path = ""
         if should_save:
@@ -94,7 +118,6 @@ class ScreenVision:
             image.save(path)
             screenshot_path = str(path)
 
-        title, app_name, handle = self._active_window()
         url = self._browser_url(handle)
         website = urlparse(url).hostname or "" if url else ""
         if after_capture:

@@ -9,12 +9,12 @@ JARVIS is a Windows desktop study and productivity assistant with a standalone C
 **Recommended — one command, no browser download warning or renaming:** open **Windows PowerShell**, paste this entire line, and press Enter.
 
 ```powershell
-$u='https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.1/JARVIS-Setup.exe'; $h="$u.sha256"; $f="$env:TEMP\JARVIS-Setup-v1.1.1.exe"; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest $u -OutFile $f; $expected=(Invoke-RestMethod $h).Trim().Split()[0].ToUpper(); if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $expected) { Remove-Item $f -Force; throw 'Download verification failed. The installer was not opened.' }; Start-Process $f
+$u='https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.2.0/JARVIS-Setup.exe'; $h="$u.sha256"; $f="$env:TEMP\JARVIS-Setup-v1.2.0.exe"; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest $u -OutFile $f; $expected=(Invoke-RestMethod $h).Trim().Split()[0].ToUpper(); if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $expected) { Remove-Item $f -Force; throw 'Download verification failed. The installer was not opened.' }; Start-Process $f
 ```
 
 This downloads the official release, verifies its SHA-256 hash, and opens the installer only if the file matches exactly. Windows SmartScreen can still appear because the installer is not commercially code-signed; only continue with the official hash-verified file.
 
-**Browser alternative:** download **[JARVIS-Setup.exe](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.1/JARVIS-Setup.exe)**. Chrome may display an **isn’t commonly downloaded** reputation warning for this new, unsigned application; choose **See more → Keep** in Chrome’s download bubble. Never rename a partial `.crdownload` file unless its completed hash has been verified.
+**Browser alternative:** download **[JARVIS-Setup.exe](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.2.0/JARVIS-Setup.exe)**. Chrome may display an **isn’t commonly downloaded** reputation warning for this new, unsigned application; choose **See more → Keep** in Chrome’s download bubble. Never rename a partial `.crdownload` file unless its completed hash has been verified.
 
 1. Run **`JARVIS-Setup.exe`** if it is not already open.
 2. Choose the install location and whether to create a Desktop shortcut.
@@ -113,6 +113,19 @@ Google uses your own signed-in session. Local Word/PDF creation has also been ve
 
 The desktop icon opens the standalone Control Centre. The sidebar's **New session** archives the current conversation locally and starts a fresh context. **Search conversation** finds text in the Assistant or Tutor transcript. Recent prompts can be reused with one click.
 
+### Live Computer Use
+
+Open the destination app first, then return to **Control Centre → Computer use**. Describe an ordinary desktop task, such as **Open the File menu**, and click **Start live session**. JARVIS switches back to the destination app and repeatedly scans the active window, asks the configured AI for one next action, verifies it, performs it, and rescans. The live log reports the real OCR, planning, actions, errors, and completion—never simulated progress.
+
+- Type a new instruction in the Computer use box or the Assistant command bar to steer the active session. Voice commands can also steer it when the microphone is enabled.
+- **Deliberate** uses the stronger model with longer pauses and up to 8 steps. **Balanced** uses the fast model with short pauses and up to 10 steps. **Fast** uses the shortest pauses and up to 12 steps.
+- **Stop when I move the mouse** is enabled by default. Moving the pointer yourself cancels the session before its next automated input.
+- Sensitive clicks and Enter request approval by default. You can approve or deny in the Computer use page. This approval is configurable under Settings; it is not a child/supervision mode.
+- **Pause** stops the current session. **Emergency Stop** or **Ctrl+Shift+End** cancels planning and automated input immediately.
+- You can also say **Hey JARVIS, computer use — open the File menu**.
+
+Live Computer Use supports visible-text clicks, typing, scrolling, keys, shortcuts, URLs, and window activation. Every text target must be present and unambiguous in a fresh OCR scan before it can be clicked. Passwords/secrets and assessed-homework answer selection or submission are blocked. OCR and AI planning can make mistakes, especially on dense or unusual interfaces, so watch the actions and use Deliberate mode for difficult tasks. The step limit prevents an unattended session from continuing indefinitely.
+
 Open **Tutor** for guided learning rather than ordinary chat. Choose a subject, optionally enter a level such as Year 9 or GCSE, then select an approach:
 
 - **Explain:** a clear concept explanation.
@@ -160,7 +173,9 @@ For individual proof:
 8. **Shortcuts/click-through:** press **Ctrl+End** to hide and restore the HUD. Click **PASS-THROUGH**, verify clicks reach the app beneath a panel, then press **Ctrl+End** twice to restore controls.
 9. **Voice and personas:** select each required mode and click **Preview voice**. Confirm that a real sample plays and that the mode description changes. Disconnect from the internet or choose **Offline Windows voices** and confirm that speech still works through the fallback.
 10. **Control Centre and Tutor:** ask an ordinary follow-up in Assistant and confirm that no scan occurs unless you refer to the screen. In Tutor, select **Practice**, request a mathematics question, answer it, and confirm that the next response evaluates your attempt. Start a new session and verify that conversation search and recent-prompt controls still work.
-11. **Navigation:** use your own school account and remain in control. Scan a question and check the OCR report. JARVIS deliberately does not automatically submit or advance assessed work; this is not reported as a passing automatic-navigation test.
+11. **Live Computer Use:** open Notepad, return to JARVIS, and start `Open the File menu` in the Computer use page. Confirm that Notepad's real File menu opens and that the log reports a verified visible-text click followed by a fresh scan. Try a longer task, type a steering instruction, then move the mouse and confirm that the session stops before another action.
+12. **Repeat launch and shortcut conflicts:** with JARVIS running, open its desktop icon again. The existing Control Centre should appear without another process or an exception. If another app owns a global shortcut, JARVIS should still open and direct you to Settings to rebind it.
+13. **Navigation:** use your own school account and remain in control. Scan a question and check the OCR report. JARVIS deliberately does not automatically submit or advance assessed work; this is not reported as a passing automatic-navigation test.
 
 ## 11. Troubleshooting
 
@@ -169,6 +184,6 @@ For individual proof:
 - **OCR unavailable:** install Tesseract, restart JARVIS, and select `tesseract.exe` in Settings if automatic detection fails.
 - **Text is wrong:** maximize the app, use 100–125% display scaling, increase browser zoom, hide overlapping panels, and scan again.
 - **Clicks do not reach another app:** enable PASS-THROUGH or hide the HUD with Ctrl+End.
-- **Hotkeys do not work:** restart JARVIS. Another program may already own the same global shortcut.
+- **Hotkeys do not work:** open Settings and choose a different combination. Another program may already own the shortcut. JARVIS remains usable from the Control Centre and notification area even when global registration fails. Opening the desktop icon again should activate the existing instance.
 - **Google Docs asks for sign-in:** sign in yourself in the visible dedicated browser and retry. Do not use your normal browser profile credentials in the command bar.
 - **App will not start:** run the source diagnostics with `python main.py`, or reinstall using the latest installer. Check Windows Security notifications before disabling any security feature.

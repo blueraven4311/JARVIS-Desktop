@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import hashlib
 import sys
 from pathlib import Path
 
 from PySide6.QtGui import QIcon
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 
@@ -41,17 +43,47 @@ def main() -> int:
     app.setOrganizationName("JARVIS")
     app.setStyle("Fusion")
     app.setQuitOnLastWindowClosed(False)
-    from jarvis.config import config
+    from jarvis.config import DATA_DIR, config
     from jarvis.control_center import ControlCenter
     from jarvis.ui import JarvisWindow
 
+    instance_name = "JARVIS.Desktop." + hashlib.sha256(str(DATA_DIR).encode("utf-8")).hexdigest()[:20]
+    probe = QLocalSocket()
+    probe.connectToServer(instance_name)
+    if probe.waitForConnected(750):
+        if not args.startup:
+            probe.write(b"show")
+            probe.flush()
+            probe.waitForBytesWritten(750)
+        probe.disconnectFromServer()
+        return 0
+    QLocalServer.removeServer(instance_name)
+    instance_server = QLocalServer(app)
+    instance_server.listen(instance_name)
+
     window = JarvisWindow()
     control_center = ControlCenter(window)
+
+    def show_existing() -> None:
+        while instance_server.hasPendingConnections():
+            socket = instance_server.nextPendingConnection()
+            socket.readAll()
+            socket.disconnectFromServer()
+        control_center.show()
+        control_center.raise_()
+        control_center.activateWindow()
+
+    instance_server.newConnection.connect(show_existing)
+    app.aboutToQuit.connect(instance_server.close)
     icon = QIcon(str(Path(__file__).resolve().parent / "jarvis" / "assets" / "icon.png"))
     window.setWindowIcon(icon)
     control_center.setWindowIcon(icon)
     tray = QSystemTrayIcon(icon, app)
-    tray.setToolTip(f"JARVIS — {config.settings.hotkey_toggle} to show or hide")
+    tray.setToolTip(
+        "JARVIS — global shortcuts unavailable; open Settings"
+        if window.hotkey_error
+        else f"JARVIS — {config.settings.hotkey_toggle} to show or hide"
+    )
     menu = QMenu()
     menu.addAction("Open Control Centre", control_center.show)
     menu.addAction("Show / hide HUD", window.toggle_hud)
@@ -66,6 +98,13 @@ def main() -> int:
     )
     tray.show()
     app.aboutToQuit.connect(tray.hide)
+    if window.hotkey_error:
+        tray.showMessage(
+            "JARVIS started without global shortcuts",
+            "The app is still available. Open Settings and choose different shortcuts if another app is using them.",
+            QSystemTrayIcon.MessageIcon.Warning,
+            10000,
+        )
     if not args.startup:
         if args.hud:
             window.show()

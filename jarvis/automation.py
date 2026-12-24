@@ -152,7 +152,7 @@ class WindowsAutomation:
     def _find_visible_text(self, target: str) -> Any:
         if not target.strip():
             raise ValueError("Visible text to click cannot be empty.")
-        analysis: ScreenAnalysis = self._vision.scan()
+        analysis: ScreenAnalysis = self._vision.scan(active_only=True)
         target = target.casefold().strip()
         exact = [region for region in analysis.regions if region.text.casefold().strip() == target]
         partial = [region for region in analysis.regions if target in region.text.casefold()]

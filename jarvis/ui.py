@@ -70,6 +70,8 @@ class JarvisWindow(QMainWindow):
     hotkey_toggle = Signal()
     hotkey_stop = Signal()
     capture_done = Signal()
+    capture_started = Signal()
+    computer_event = Signal(str, str)
     interaction_started = Signal(str, str)
     interaction_token = Signal(str, str)
     interaction_finished = Signal(str, object)
@@ -108,8 +110,13 @@ class JarvisWindow(QMainWindow):
         self.hotkey_toggle.connect(self.toggle_hud)
         self.hotkey_stop.connect(self.emergency_stop)
         self.capture_done.connect(self._restore_after_capture)
+        self.capture_started.connect(self._begin_computer_capture)
         self.hotkeys = GlobalHotkeys(self.hotkey_toggle.emit, self.hotkey_stop.emit)
-        self.hotkeys.start(config.settings.hotkey_toggle, config.settings.hotkey_stop)
+        self.hotkey_error = ""
+        try:
+            self.hotkeys.start(config.settings.hotkey_toggle, config.settings.hotkey_stop)
+        except (ValueError, RuntimeError) as exc:
+            self.hotkey_error = str(exc)
 
         self.scan_timer = QTimer(self)
         self.scan_timer.timeout.connect(self.start_scan)
@@ -120,6 +127,13 @@ class JarvisWindow(QMainWindow):
         if config.settings.microphone_enabled:
             self._start_microphone()
         self._append("JARVIS", f"Distributed HUD online. Drag any panel by its title, resize from its corner, or press {config.settings.hotkey_toggle} to hide everything.")
+        if self.hotkey_error:
+            self.shortcuts.setText("GLOBAL SHORTCUTS UNAVAILABLE — OPEN SETTINGS")
+            self._append(
+                "JARVIS",
+                "JARVIS started, but Windows could not register the global shortcuts. "
+                "Another app may be using them. Open Settings to choose different shortcuts. " + self.hotkey_error,
+            )
 
     def _build_panels(self) -> None:
         self.panels: dict[str, HudPanel] = {}
@@ -485,6 +499,8 @@ class JarvisWindow(QMainWindow):
 
     def _worker_error(self, channel: str, message: str) -> None:
         self._task_error(message)
+        if channel == "computer":
+            self.computer_event.emit("error", message)
         self.interaction_error.emit(channel, message)
 
     def _task_error(self, message: str) -> None:
@@ -494,7 +510,7 @@ class JarvisWindow(QMainWindow):
         self.mode_label.setText("ACTION NEEDS ATTENTION")
 
     def start_scan(self) -> None:
-        if not self.active or self.service.paused or self._scan_running:
+        if not self.active or self.service.paused or self._scan_running or self.service.computer_active:
             return
         if self.sender() == self.scan_timer and not self.auto_scan.isChecked():
             return
@@ -504,6 +520,10 @@ class JarvisWindow(QMainWindow):
         self.capture_indicator.show()
         self._hide_for_capture()
         QTimer.singleShot(180, self._run_hidden_scan)
+
+    def _begin_computer_capture(self) -> None:
+        self.capture_indicator.show()
+        self._hide_for_capture()
 
     def _hide_for_capture(self) -> None:
         for panel in self.panels.values():
@@ -545,10 +565,29 @@ class JarvisWindow(QMainWindow):
         if not command:
             return
         lowered = command.lower()
+        if self.service.computer_active and lowered not in {
+            "stop", "stop everything", "emergency stop", "pause", "pause automation", "resume", "resume automation"
+        }:
+            self.input.clear()
+            self.voice.stop_speaking()
+            self.interaction_started.emit("assistant", command)
+            self._append("YOU", command)
+            self.service.steer_computer(command)
+            self.computer_event.emit("steering", command)
+            return
         if any(worker.isRunning() for worker in self.workers) and lowered not in {
             "stop", "stop everything", "emergency stop", "pause", "pause automation"
         }:
             self._append("JARVIS", "A task is still running. Wait for it to finish or use Emergency Stop.")
+            return
+        computer_match = re.match(
+            r"^(?:hey,?\s+jarvis[, ]*)?\s*(?:computer use|live computer use|use (?:my )?computer|control (?:my )?computer)(?:\s+to|\s+and)?[\s,:—–-]+(.+)",
+            command,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if computer_match:
+            self.input.clear()
+            self.submit_computer_task(computer_match.group(1))
             return
         self.input.clear()
         self.voice.stop_speaking()
@@ -582,6 +621,46 @@ class JarvisWindow(QMainWindow):
                     self.capture_done.emit()
 
         self.run_task("Processing command", execute, self._command_finished)
+
+    def submit_computer_task(self, task: str) -> None:
+        task = task.strip()
+        if not task:
+            self.computer_event.emit("error", "Describe the desktop task first.")
+            return
+        if self.service.computer_active:
+            self.service.steer_computer(task)
+            self.computer_event.emit("steering", task)
+            return
+        if not self.active or self.service.paused:
+            self.computer_event.emit("error", "Reactivate or resume JARVIS before starting computer use.")
+            return
+        if any(worker.isRunning() for worker in self.workers):
+            self.computer_event.emit("error", "Another task is still running. Wait for it to finish or use Emergency Stop.")
+            return
+        if not self._focus_previous_application():
+            self.computer_event.emit("error", "Open the destination app first, then return to JARVIS and start the task.")
+            return
+        self.voice.stop_speaking()
+        self.computer_event.emit("task", task)
+        self.run_task(
+            "Live computer use",
+            lambda: self.service.computer_use(
+                task,
+                on_status=lambda message: self.computer_event.emit("status", message),
+                on_scan=self.scan_updated.emit,
+                on_approval=lambda reason: self.computer_event.emit("approval", reason),
+                before_capture=self.capture_started.emit,
+            ),
+            self._computer_finished,
+            channel="computer",
+        )
+
+    def _computer_finished(self, result: object) -> None:
+        self.capture_indicator.hide()
+        self._restore_after_capture()
+        answer = result.get("answer", "Computer use finished.")
+        self.computer_event.emit("finished", answer)
+        self.voice.speak(answer[:600])
 
     def submit_tutor(self, message: str, mode: str) -> None:
         message = message.strip()
@@ -681,6 +760,8 @@ class JarvisWindow(QMainWindow):
 
     def pause(self) -> None:
         self.service.paused = True
+        if self.service.computer_session:
+            self.service.computer_session.cancel("Computer use paused by the user.")
         self.service.automation.stop()
         self.voice.stop_speaking()
         self.visualizer.set_mode("STOPPED")
@@ -739,17 +820,31 @@ class JarvisWindow(QMainWindow):
         finally:
             try:
                 self.hotkeys.start(config.settings.hotkey_toggle, config.settings.hotkey_stop)
+                self.hotkey_error = ""
             except (ValueError, RuntimeError) as exc:
                 config.save(hotkey_toggle=old_hotkeys[0], hotkey_stop=old_hotkeys[1])
-                self.hotkeys.start(*old_hotkeys)
-                self._append("JARVIS", f"Shortcut change was not applied: {exc}. The previous shortcuts are active.")
+                try:
+                    self.hotkeys.start(*old_hotkeys)
+                    self.hotkey_error = ""
+                    self._append("JARVIS", f"Shortcut change was not applied: {exc}. The previous shortcuts are active.")
+                except (ValueError, RuntimeError) as fallback_exc:
+                    self.hotkey_error = str(fallback_exc)
+                    self._append(
+                        "JARVIS",
+                        "The global shortcuts are unavailable, but JARVIS is still running. "
+                        "Choose different shortcuts in Settings. " + str(fallback_exc),
+                    )
         for panel in self.panels.values():
             panel.setWindowOpacity(config.settings.opacity)
             panel.apply_theme()
         self.visualizer.update()
         self.waveform.update()
         self.overlay.update()
-        self.shortcuts.setText(f"{config.settings.hotkey_toggle}  Show / hide HUD\n{config.settings.hotkey_stop}  Emergency stop")
+        self.shortcuts.setText(
+            "GLOBAL SHORTCUTS UNAVAILABLE — OPEN SETTINGS"
+            if self.hotkey_error
+            else f"{config.settings.hotkey_toggle}  Show / hide HUD\n{config.settings.hotkey_stop}  Emergency stop"
+        )
         self.scan_timer.setInterval(round(config.settings.scan_interval * 1000))
         self.overlay.setVisible(self.hud_visible and config.settings.overlay_enabled)
         if old_scale != config.settings.hud_scale:

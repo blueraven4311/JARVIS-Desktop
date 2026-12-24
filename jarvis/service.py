@@ -9,6 +9,8 @@ from typing import Any, Callable
 from .automation import WindowsAutomation
 from .brain import Brain
 from .browser import BrowserManager
+from .computer_use import ComputerUseSession
+from .config import config
 from .documents import create_document, open_file
 from .memory import Memory
 from .models import ResearchResult, ScreenAnalysis
@@ -29,13 +31,14 @@ class AssistantService:
         self.last_files: dict[str, str] = {}
         self.paused = False
         self.activity = "Online"
+        self.computer_session: ComputerUseSession | None = None
         self._lock = threading.RLock()
 
-    def scan(self, after_capture=None) -> ScreenAnalysis:
+    def scan(self, after_capture=None, active_only: bool = False) -> ScreenAnalysis:
         with self._lock:
             self.activity = "Scanning screen with OCR"
         try:
-            self.last_scan = self.vision.scan(after_capture=after_capture)
+            self.last_scan = self.vision.scan(after_capture=after_capture, active_only=active_only)
             if self.last_scan.website:
                 self.memory.remember_layout(
                     self.last_scan.website,
@@ -110,6 +113,8 @@ class AssistantService:
             return {"answer": "All automated input stopped.", "kind": "stop"}
         if lowered in {"pause", "pause automation"}:
             self.paused = True
+            if self.computer_session:
+                self.computer_session.cancel("Computer use paused by the user.")
             self.automation.stop()
             return {"answer": "Automation and continuous actions paused.", "kind": "pause"}
         if lowered in {"resume", "resume automation"}:
@@ -202,6 +207,73 @@ class AssistantService:
             "answer": self.ask(message, use_screen=False, tutor_mode=mode, on_token=on_token),
             "kind": "tutor",
         }
+
+    @property
+    def computer_active(self) -> bool:
+        return bool(self.computer_session and self.computer_session.active)
+
+    def steer_computer(self, message: str) -> bool:
+        if not self.computer_active:
+            return False
+        self.computer_session.steer(message)
+        with self._lock:
+            self.activity = "Steering computer use"
+        return True
+
+    def approve_computer(self, approved: bool) -> bool:
+        if not self.computer_session:
+            return False
+        self.computer_session.approve(approved)
+        return True
+
+    def computer_use(
+        self,
+        task: str,
+        on_status: Callable[[str], None] | None = None,
+        on_scan: Callable[[ScreenAnalysis], None] | None = None,
+        on_approval: Callable[[str], None] | None = None,
+        before_capture: Callable[[], None] | None = None,
+        after_capture: Callable[[], None] | None = None,
+    ) -> dict[str, Any]:
+        task = task.strip()
+        if not task:
+            raise ValueError("Describe the desktop task first.")
+        if self.paused:
+            raise RuntimeError("Resume JARVIS before starting computer use.")
+        if self.computer_active:
+            self.steer_computer(task)
+            return {"answer": f"Steering current session: {task}", "kind": "computer"}
+        report = on_status or (lambda message: None)
+
+        def update_status(message: str) -> None:
+            with self._lock:
+                self.activity = message
+            report(message)
+
+        session = ComputerUseSession(
+            brain=self.brain,
+            automation=self.automation,
+            scan=self.scan,
+            speed=config.settings.computer_speed,
+            require_approval=config.settings.automation_approval,
+            mouse_override=config.settings.computer_mouse_override,
+            homework_guard=self._is_homework_control,
+            on_status=update_status,
+            on_scan=on_scan or (lambda scan: None),
+            on_approval=on_approval or (lambda reason: None),
+            before_capture=before_capture,
+            after_capture=after_capture,
+        )
+        self.computer_session = session
+        self.memory.add_message("user", f"Computer use: {task}")
+        try:
+            answer = session.run(task)
+            self.memory.add_message("assistant", answer)
+            return {"answer": answer, "kind": "computer"}
+        finally:
+            self.computer_session = None
+            with self._lock:
+                self.activity = "Online"
 
     @staticmethod
     def _needs_screen(message: str) -> bool:
@@ -302,6 +374,8 @@ class AssistantService:
         return option_matches or submission
 
     def stop(self) -> None:
+        if self.computer_session:
+            self.computer_session.cancel()
         self.automation.stop()
         self.brain.cancel()
         self.activity = "Stopped"

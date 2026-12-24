@@ -41,6 +41,8 @@ class Settings:
     conversation_mode: bool = False
     save_captures: bool = False
     automation_approval: bool = True
+    computer_speed: str = "balanced"
+    computer_mouse_override: bool = True
     tesseract_path: str = ""
     window_x: int = -1
     window_y: int = -1

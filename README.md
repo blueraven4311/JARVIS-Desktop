@@ -11,7 +11,7 @@
   [![Python](https://img.shields.io/badge/python-3.12-3776AB?style=for-the-badge)](https://www.python.org/)
   [![AI](https://img.shields.io/badge/AI-Ollama%20%2F%20OpenAI--compatible-7952B3?style=for-the-badge)](SETUP.md#3-configure-the-ai)
 
-  ### [Download JARVIS for Windows](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.1/JARVIS-Setup.exe)
+  ### [Download JARVIS for Windows](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.2.0/JARVIS-Setup.exe)
 
   **154 MB installer · No Python required · Complete source included**
 
@@ -27,6 +27,7 @@
 The desktop icon now opens a complete framed application—not just an overlay. Its sidebar provides real session and conversation-search controls, recent prompts, and quick access to the HUD and settings.
 
 - **Assistant:** persistent text conversation, optional microphone conversation, live activity feedback, voice controls, and eleven selectable personas.
+- **Live Computer Use:** watch real OCR-guided desktop actions, steer a running task, choose an action speed, and interrupt automation immediately.
 - **Tutor:** Explain, Socratic, Worked Example, Practice, Hint, and Check My Work approaches, with subject and learner-level context.
 - **Screen vision:** real OCR results, active window, detected question/options, confidence, and verified research links.
 - **Tools:** working document, poster, Google Docs, research, diagnostics, HUD, pause, and Emergency Stop controls.
@@ -115,6 +116,17 @@ Ask it to explain a concept, scan readable text, research a topic, produce a Wor
 - Scan immediately before a text-targeted click to check its location.
 - Emergency Stop cancels automated input and the active AI response.
 
+### Live Computer Use
+
+- Run a continuous **scan → plan → one verified action → rescan** loop for ordinary desktop tasks.
+- Click exact visible text, type, scroll, press keys and shortcuts, open URLs, and activate windows.
+- Watch each genuine action in the Control Centre log; no action or progress is simulated.
+- Steer the current task with a new text or voice instruction instead of starting over.
+- Choose **Deliberate**, **Balanced**, or **Fast** action timing and model routing.
+- Optionally stop as soon as you move the mouse. Emergency Stop remains available globally.
+- Sensitive actions require approval by default; this can be changed in Settings. Password/secret entry and assessed-homework selection or submission are blocked.
+- OCR and local models can misread a screen or choose incorrectly. Use Deliberate mode for difficult tasks and watch the live actions. Sessions stop after 8–12 steps rather than running indefinitely.
+
 ## One command bar, real tools
 
 | You type or say | What JARVIS does |
@@ -128,6 +140,8 @@ Ask it to explain a concept, scan readable text, research a topic, produce a Wor
 | `Create a Google Doc about my science notes` | Opens the dedicated browser workflow for your signed-in Google account. |
 | `Open bbc.co.uk` | Opens the requested website. |
 | `Click Save` | Performs a fresh OCR scan and clicks only a matching, unambiguous text target. |
+| `Computer use — open the File menu` | Starts a live OCR-guided desktop session and performs verified actions. |
+| A new instruction during Computer Use | Queues steering for the next planning step. |
 | `Type Meeting notes in box` | Returns to the previous app and types at its current caret. |
 | `Press ctrl+s` | Sends the requested Windows keyboard shortcut. |
 | `Pause` / `Stop everything` | Pauses activity or immediately cancels the current operation. |
@@ -144,7 +158,7 @@ Open **SETTINGS** in the Interactive Modules panel to configure:
 - Any accent colour, with changes applied live to all panels.
 - Show/hide and Emergency Stop global shortcuts.
 - AI persona, neural/offline voice engine, live voice preview, voice output, optional conversation mode, animations, and overlay effects.
-- Optional troubleshooting captures and automation approval.
+- Optional troubleshooting captures, Computer Use speed, mouse override, and sensitive-action approval.
 
 ### Global shortcuts
 
@@ -153,7 +167,7 @@ Open **SETTINGS** in the Interactive Modules panel to configure:
 | **Ctrl+End** | Show or hide every HUD panel from any application. |
 | **Ctrl+Shift+End** | Emergency Stop from any application. |
 
-Both shortcuts are rebindable. JARVIS starts hidden in the notification area when Windows signs in, so the shortcuts remain available without covering your desktop.
+Both shortcuts are rebindable. JARVIS starts hidden in the notification area when Windows signs in, so the shortcuts remain available without covering your desktop. Opening the desktop icon again activates the existing instance. If another app owns a shortcut, JARVIS still starts and explains how to rebind it instead of crashing.
 
 ## Quick start
 
@@ -162,10 +176,10 @@ Both shortcuts are rebindable. JARVIS starts hidden in the notification area whe
 **Easiest method — no Chrome download warning or renaming:** open **Windows PowerShell**, paste this entire line, and press Enter. It downloads the official release, verifies its SHA-256 hash, and opens the installer only if the file matches exactly.
 
 ```powershell
-$u='https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.1/JARVIS-Setup.exe'; $h="$u.sha256"; $f="$env:TEMP\JARVIS-Setup-v1.1.1.exe"; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest $u -OutFile $f; $expected=(Invoke-RestMethod $h).Trim().Split()[0].ToUpper(); if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $expected) { Remove-Item $f -Force; throw 'Download verification failed. The installer was not opened.' }; Start-Process $f
+$u='https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.2.0/JARVIS-Setup.exe'; $h="$u.sha256"; $f="$env:TEMP\JARVIS-Setup-v1.2.0.exe"; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest $u -OutFile $f; $expected=(Invoke-RestMethod $h).Trim().Split()[0].ToUpper(); if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $expected) { Remove-Item $f -Force; throw 'Download verification failed. The installer was not opened.' }; Start-Process $f
 ```
 
-Alternatively, download **[JARVIS-Setup.exe](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.1/JARVIS-Setup.exe)** from release **v1.1.1**, run it, and follow the installer pages. Chrome may display an **isn’t commonly downloaded** reputation warning for this new, unsigned application; choose **See more → Keep** in Chrome’s download bubble if you use the browser method. Never rename a partial `.crdownload` file unless its completed hash has been verified.
+Alternatively, download **[JARVIS-Setup.exe](https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.2.0/JARVIS-Setup.exe)** from release **v1.2.0**, run it, and follow the installer pages. Chrome may display an **isn’t commonly downloaded** reputation warning for this new, unsigned application; choose **See more → Keep** in Chrome’s download bubble if you use the browser method. Never rename a partial `.crdownload` file unless its completed hash has been verified.
 
 The installed application does not require Python. Windows SmartScreen can still appear because the installer is not commercially code-signed; only continue with the official hash-verified file.
 
@@ -292,6 +306,7 @@ JARVIS-Desktop/
     ├── hud_widgets.py           # Transparent panels and desktop overlay
     ├── visualizer.py            # Animated neural visualizer
     ├── service.py               # Assistant command orchestration
+    ├── computer_use.py          # Live OCR-guided desktop action sessions
     ├── brain.py                 # Configurable AI provider integration
     ├── screen.py                # Capture, OCR, and page recognition
     ├── research.py              # Live search and webpage retrieval
@@ -319,7 +334,7 @@ If something does not work on a particular website or device, include the diagno
 ---
 
 <div align="center">
-  <strong>JARVIS 1.1.1 for Windows</strong><br>
-  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/tag/v1.1.1">View the release</a> ·
-  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.1.1/JARVIS-Setup.exe">Download the installer</a>
+  <strong>JARVIS 1.2.0 for Windows</strong><br>
+  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/tag/v1.2.0">View the release</a> ·
+  <a href="https://github.com/blueraven4311/JARVIS-Desktop/releases/download/v1.2.0/JARVIS-Setup.exe">Download the installer</a>
 </div>

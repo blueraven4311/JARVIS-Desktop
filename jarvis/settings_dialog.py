@@ -120,6 +120,13 @@ class SettingsDialog(QDialog):
         self.conversation.setChecked(settings.conversation_mode)
         self.routing = QCheckBox("Use the fast model for ordinary chat (recommended)")
         self.routing.setChecked(settings.smart_routing)
+        self.computer_speed = QComboBox()
+        self.computer_speed.addItem("Deliberate — stronger model, longer pauses", "deliberate")
+        self.computer_speed.addItem("Balanced — fast model, short pauses", "balanced")
+        self.computer_speed.addItem("Fast — fast model, shortest pauses", "fast")
+        self.computer_speed.setCurrentIndex(max(0, self.computer_speed.findData(settings.computer_speed)))
+        self.mouse_override = QCheckBox("Stop live computer use when I move the mouse")
+        self.mouse_override.setChecked(settings.computer_mouse_override)
         self.persona_details = QLabel()
         self.persona_details.setWordWrap(True)
         self.persona_details.setStyleSheet("font-size: 14px; color: #a9dce5; padding: 6px 0;")
@@ -130,7 +137,7 @@ class SettingsDialog(QDialog):
         self.overlay.setChecked(settings.overlay_enabled)
         self.animations = QCheckBox("Enable HUD motion, scanning lines and transitions")
         self.animations.setChecked(settings.animations_enabled)
-        self.approval = QCheckBox("Require approval for automation action sequences")
+        self.approval = QCheckBox("Require approval for sensitive computer-use actions")
         self.approval.setChecked(settings.automation_approval)
 
         form.addRow("AI provider", self.provider)
@@ -153,6 +160,8 @@ class SettingsDialog(QDialog):
         form.addRow(self.microphone)
         form.addRow(self.conversation)
         form.addRow(self.routing)
+        form.addRow("Computer-use speed", self.computer_speed)
+        form.addRow(self.mouse_override)
         form.addRow(self.captures)
         form.addRow(self.overlay)
         form.addRow(self.animations)
@@ -212,6 +221,8 @@ class SettingsDialog(QDialog):
             ai_model=self.model.text().strip(),
             fast_model=self.fast_model.text().strip(),
             smart_routing=self.routing.isChecked(),
+            computer_speed=self.computer_speed.currentData(),
+            computer_mouse_override=self.mouse_override.isChecked(),
             tesseract_path=self.tesseract.text().strip(),
             scan_interval=self.interval.value(),
             opacity=self.opacity.value() / 100,

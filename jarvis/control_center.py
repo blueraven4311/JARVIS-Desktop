@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QColor, QFont, QPainter, QPainterPath, QPen, QPixmap, QTextCursor
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QCheckBox,
     QComboBox,
     QFrame,
     QHBoxLayout,
@@ -233,6 +234,7 @@ class ControlCenter(QMainWindow):
         outer.addWidget(self._sidebar())
         self.pages = QStackedWidget()
         self.pages.addWidget(self._assistant_page())
+        self.pages.addWidget(self._computer_page())
         self.pages.addWidget(self._tutor_page())
         self.pages.addWidget(self._workspace_page())
         self.pages.addWidget(self._tools_page())
@@ -243,6 +245,7 @@ class ControlCenter(QMainWindow):
         controller.interaction_token.connect(self._interaction_token)
         controller.interaction_finished.connect(self._interaction_finished)
         controller.interaction_error.connect(self._interaction_error)
+        controller.computer_event.connect(self._computer_event)
         controller.scan_updated.connect(self._update_scan)
         controller.voice.speaking_changed.connect(self._speaking_changed)
         self.status_timer = QTimer(self)
@@ -288,7 +291,7 @@ class ControlCenter(QMainWindow):
         layout.addWidget(section)
         self.nav_group = QButtonGroup(self)
         self.nav_group.setExclusive(True)
-        for index, label in enumerate(("◉  Assistant", "◇  Tutor", "▣  Screen vision", "⚙  Tools")):
+        for index, label in enumerate(("◉  Assistant", "▷  Computer use", "◇  Tutor", "▣  Screen vision", "⚙  Tools")):
             button = QPushButton(label)
             button.setObjectName("nav")
             button.setCheckable(True)
@@ -474,6 +477,81 @@ class ControlCenter(QMainWindow):
         content.addWidget(chat_card, 1)
         layout.addLayout(content, 1)
         self._persona_changed()
+        return page
+
+    def _computer_page(self) -> QWidget:
+        page, layout = self._page(
+            "Live Computer Use",
+            "Watch JARVIS scan, click, type, and navigate your apps live. Type a new instruction at any time to steer the current task.",
+        )
+        controls_card, controls_layout = card()
+        task_row = QHBoxLayout()
+        self.computer_input = QLineEdit()
+        self.computer_input.setPlaceholderText("Describe a desktop task, e.g. ‘Open the File menu and choose New’…")
+        self.computer_input.returnPressed.connect(self._start_computer)
+        task_row.addWidget(self.computer_input, 1)
+        self.computer_start = QPushButton("Start live session")
+        self.computer_start.setObjectName("primary")
+        self.computer_start.clicked.connect(self._start_computer)
+        task_row.addWidget(self.computer_start)
+        controls_layout.addLayout(task_row)
+        options_row = QHBoxLayout()
+        options_row.addWidget(QLabel("Action speed"))
+        self.computer_speed = QComboBox()
+        self.computer_speed.addItem("Deliberate — stronger model", "deliberate")
+        self.computer_speed.addItem("Balanced — fast model", "balanced")
+        self.computer_speed.addItem("Fast — shortest waits", "fast")
+        self.computer_speed.setCurrentIndex(max(0, self.computer_speed.findData(config.settings.computer_speed)))
+        options_row.addWidget(self.computer_speed, 1)
+        self.computer_mouse_override = QCheckBox("Stop when I move the mouse")
+        self.computer_mouse_override.setChecked(config.settings.computer_mouse_override)
+        options_row.addWidget(self.computer_mouse_override)
+        self.computer_pause = QPushButton("Pause")
+        self.computer_pause.clicked.connect(self._pause_resume)
+        options_row.addWidget(self.computer_pause)
+        computer_stop = QPushButton("Emergency Stop")
+        computer_stop.setObjectName("danger")
+        computer_stop.clicked.connect(self.controller.emergency_stop)
+        options_row.addWidget(computer_stop)
+        controls_layout.addLayout(options_row)
+        layout.addWidget(controls_card)
+
+        live_card, live_layout = card()
+        status_row = QHBoxLayout()
+        status_row.addWidget(self._small_title("LIVE ACTIONS"))
+        status_row.addStretch()
+        self.computer_status = QLabel("Ready")
+        self.computer_status.setObjectName("muted")
+        status_row.addWidget(self.computer_status)
+        live_layout.addLayout(status_row)
+        self.computer_progress = NeuralProgress()
+        self.computer_progress.set_active(False)
+        live_layout.addWidget(self.computer_progress)
+        self.computer_log = QTextBrowser()
+        self.computer_log.setMinimumHeight(320)
+        live_layout.addWidget(self.computer_log, 1)
+        self.computer_approval = QLabel()
+        self.computer_approval.setWordWrap(True)
+        self.computer_approval.hide()
+        live_layout.addWidget(self.computer_approval)
+        approval_row = QHBoxLayout()
+        self.computer_approve = QPushButton("Approve this action")
+        self.computer_approve.setObjectName("primary")
+        self.computer_approve.clicked.connect(lambda: self._approve_computer(True))
+        self.computer_deny = QPushButton("Deny and stop")
+        self.computer_deny.setObjectName("danger")
+        self.computer_deny.clicked.connect(lambda: self._approve_computer(False))
+        approval_row.addWidget(self.computer_approve)
+        approval_row.addWidget(self.computer_deny)
+        approval_row.addStretch()
+        live_layout.addLayout(approval_row)
+        self.computer_approve.hide()
+        self.computer_deny.hide()
+        note = QLabel("OCR targets are verified before clicking. Approvals for sensitive actions can be disabled in Settings. Ctrl+Shift+End always stops automated input.")
+        note.setObjectName("muted")
+        note.setWordWrap(True)
+        live_layout.addWidget(note)
+        layout.addWidget(live_card, 1)
         return page
 
     def _tutor_page(self) -> QWidget:
@@ -670,6 +748,55 @@ class ControlCenter(QMainWindow):
         self.pages.setCurrentIndex(0)
         self.nav_group.button(0).setChecked(True)
 
+    def _start_computer(self) -> None:
+        task = self.computer_input.text().strip()
+        if not task:
+            self.computer_input.setFocus()
+            return
+        config.save(
+            computer_speed=self.computer_speed.currentData(),
+            computer_mouse_override=self.computer_mouse_override.isChecked(),
+        )
+        self.computer_input.clear()
+        self.controller.submit_computer_task(task)
+
+    def _approve_computer(self, approved: bool) -> None:
+        self.controller.service.approve_computer(approved)
+        self.computer_approve.hide()
+        self.computer_deny.hide()
+        self.computer_approval.hide()
+        self.computer_status.setText("Approved" if approved else "Denied")
+
+    def _computer_event(self, kind: str, message: str) -> None:
+        if kind == "task":
+            self.computer_log.clear()
+            self._append_message(self.computer_log, "YOU", message)
+            self.computer_status.setText("Starting live session")
+            self.computer_progress.set_active(True, "COMPUTER USE")
+            return
+        if kind == "steering":
+            self._append_message(self.computer_log, "STEERING", message)
+            self.computer_status.setText("Instruction queued for the next step")
+            return
+        if kind == "status":
+            self.computer_status.setText(message)
+            self._append_message(self.computer_log, "LIVE", message)
+            self.computer_progress.set_active(True, message)
+            return
+        if kind == "approval":
+            self.computer_approval.setText(message)
+            self.computer_approval.show()
+            self.computer_approve.show()
+            self.computer_deny.show()
+            self._append_message(self.computer_log, "APPROVAL", message)
+            return
+        self.computer_approve.hide()
+        self.computer_deny.hide()
+        self.computer_approval.hide()
+        self.computer_progress.set_active(False)
+        self.computer_status.setText("Ready" if kind == "finished" else "Needs attention")
+        self._append_message(self.computer_log, "JARVIS" if kind == "finished" else "SYSTEM", message)
+
     def _research_question(self) -> None:
         scan = self.controller.service.last_scan
         if scan and scan.question:
@@ -816,6 +943,10 @@ class ControlCenter(QMainWindow):
         }
         self.assistant_progress.set_active("assistant" in channels, service.activity)
         self.tutor_progress.set_active("tutor" in channels, service.activity)
+        computer_running = "computer" in channels
+        self.computer_progress.set_active(computer_running, service.activity)
+        self.computer_start.setText("Steer current session" if computer_running else "Start live session")
+        self.computer_pause.setText("Resume" if service.paused else "Pause")
         if self.controller.voice.speaking:
             self.visualizer.set_mode("SPEAKING")
         elif service.activity != "Online":
