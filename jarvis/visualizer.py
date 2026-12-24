@@ -11,6 +11,8 @@ from .config import config
 class Visualizer(QWidget):
     def __init__(self) -> None:
         super().__init__()
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAutoFillBackground(False)
         self.mode = "ONLINE"
         self.angle = 0
         self.phase = 0

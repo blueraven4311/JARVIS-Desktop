@@ -6,9 +6,37 @@ import hashlib
 import sys
 from pathlib import Path
 
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QColor, QIcon, QPalette
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+
+
+def apply_dark_palette(app: QApplication) -> None:
+    palette = QPalette()
+    colours = {
+        QPalette.ColorRole.Window: "#071823",
+        QPalette.ColorRole.WindowText: "#d9f3f7",
+        QPalette.ColorRole.Base: "#03121b",
+        QPalette.ColorRole.AlternateBase: "#0a2632",
+        QPalette.ColorRole.ToolTipBase: "#08232e",
+        QPalette.ColorRole.ToolTipText: "#e7fcff",
+        QPalette.ColorRole.Text: "#d9f3f7",
+        QPalette.ColorRole.Button: "#092632",
+        QPalette.ColorRole.ButtonText: "#d9f3f7",
+        QPalette.ColorRole.BrightText: "#ffffff",
+        QPalette.ColorRole.Link: "#55d6e7",
+        QPalette.ColorRole.Highlight: "#14677a",
+        QPalette.ColorRole.HighlightedText: "#ffffff",
+        QPalette.ColorRole.PlaceholderText: "#78939c",
+        QPalette.ColorRole.Light: "#1a6474",
+        QPalette.ColorRole.Midlight: "#124552",
+        QPalette.ColorRole.Mid: "#0d303c",
+        QPalette.ColorRole.Dark: "#020d16",
+        QPalette.ColorRole.Shadow: "#01070c",
+    }
+    for role, colour in colours.items():
+        palette.setColor(role, QColor(colour))
+    app.setPalette(palette)
 
 
 def main() -> int:
@@ -42,6 +70,7 @@ def main() -> int:
     app.setApplicationName("JARVIS")
     app.setOrganizationName("JARVIS")
     app.setStyle("Fusion")
+    apply_dark_palette(app)
     app.setQuitOnLastWindowClosed(False)
     from jarvis.config import DATA_DIR, config
     from jarvis.control_center import ControlCenter
